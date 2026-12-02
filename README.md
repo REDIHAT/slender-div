@@ -13,10 +13,10 @@ Flash directly to **`0x0`** on an **ESP32-2432S028 (2.8" CYD)**:
 
 | Target Board | File | Flash / Partitions | Key Highlights | SHA-256 |
 | :--- | :--- | :--- | :--- | :--- |
-| **16MB Upgraded CYD** | [`firmware/Slender-DIV-CYD-16MB-merged.bin`](firmware/Slender-DIV-CYD-16MB-merged.bin) | 16 MB (`default_16MB.csv`: 6.25 MB OTA app0/app1, 3.375 MB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `6390AD484BEDFF86F3C8852EF20A5E27EEF7CD73B760E0244246ED12D4BC9951` |
-| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`min_spiffs.csv`: 1.875 MB OTA app0/app1, 128 KB SPIFFS) | Classic ESP32 runtime for stock 4 MB `ESP32-2432S028R` + bit-banged NVS touch calibration | `9326BB9A9C64E8BEE63456631362B5F2F35730417A74293F807083400E11256A` |
+| **16MB Upgraded CYD** | [`firmware/Slender-DIV-CYD-16MB-merged.bin`](firmware/Slender-DIV-CYD-16MB-merged.bin) | 16 MB (`default_16MB.csv`: 6.25 MB OTA app0/app1, 3.375 MB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `520EB5A77021E10E24CC30B4A58FB27F4A281151DDAD37F1B1C5E5DA2CE27410` |
+| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`min_spiffs.csv`: 1.875 MB OTA app0/app1, 128 KB SPIFFS) | Classic ESP32 runtime for stock 4 MB `ESP32-2432S028R` + bit-banged NVS touch calibration | `2D474ACF7EE0D8BD44EABBAD4419A3C8E02B6B9C42B0CE34A1EEA0526FA037C0` |
 
-> **16MB Hardware Note:** The 16MB build targets classic ESP32 CYD boards upgraded to 16MB SPI flash while preserving **GPIO 16 (`NRF24 CE`)** and **GPIO 17 (`PN532 SS`)** as normal GPIOs (PSRAM is kept disabled so GPIO 16/17 remain conflict-free).
+> **Hardware Note:** The 16MB build targets classic ESP32 CYD boards upgraded to 16MB SPI flash while preserving **GPIO 16 (`NRF24 CE`)**, **GPIO 4 (`NRF24 CSN`)**, and **GPIO 17 (`PN532 SS`)** as normal GPIOs (PSRAM stays disabled so GPIO 16/17 remain conflict-free).
 
 ---
 
@@ -44,7 +44,7 @@ All radio, display, touch, storage, IR, NFC, and UART lines are mapped without G
 | **XPT2046 Touchscreen** | Dedicated Touch SPI | `CLK=25`, `MOSI=32`, `MISO=39`, `CS=33`, `IRQ=36` |
 | **MicroSD Card** | VSPI | `SCK=18`, `MISO=19`, `MOSI=23`, `CS=5` |
 | **CC1101 + E07-433M20S PA** | VSPI + PA/LNA | `SCK=18`, `MISO=19`, `MOSI=23`, `CS=27`, `GDO0(TX)=22`, `GDO2(RX)=35`, `TX_EN=4`, `RX_EN=0` |
-| **NRF24L01+PA+LNA (Single Radio)** | VSPI | `SCK=18`, `MISO=19`, `MOSI=23`, `CE=16`, `CSN=26` (`radio2`/`radio3` disabled on CYD) |
+| **NRF24L01+PA+LNA (Single Radio)** | VSPI | `SCK=18`, `MISO=19`, `MOSI=23`, `CE=16`, `CSN=4` (`radio2`/`radio3` disabled on CYD) |
 | **PN532 NFC / RFID** | Software SPI on VSPI lines | `SCK=18`, `MISO=19`, `MOSI=23`, `SS=17` |
 | **GPS (UART2, 9600 baud)** | UART2 | `RX=1`, `TX=3` |
 | **Infrared (IR)** | Digital TX/RX | `RX=35`, `TX=22` |

@@ -565,7 +565,7 @@ static inline constexpr uint8_t k0() { return (uint8_t)('h' - '`'); }
 #endif
 #ifndef CSN_PIN_1
 #if defined(BOARD_CYD)
-#define CSN_PIN_1 26
+#define CSN_PIN_1 4
 #elif defined(BOARD_ESP32_DIV_V1)
 #define CSN_PIN_1 5
 #else
