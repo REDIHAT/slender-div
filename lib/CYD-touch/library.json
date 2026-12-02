@@ -1,0 +1,7 @@
+{
+  "name": "CYD-touch",
+  "version": "1.0.0",
+  "description": "Bit-banged XPT2046 touchscreen driver for CYD 2.8 inch boards",
+  "frameworks": "arduino",
+  "platforms": "espressif32"
+}

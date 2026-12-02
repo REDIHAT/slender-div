@@ -1585,8 +1585,8 @@ static const int SCREEN_W = 240;
 static const int BAR_H    = 22;
 static const int TITLE_Y  = BAR_H + 4;
 static const int TITLE_H  = 16;
-static const int ROW_H    = 32;
-static const int GAP_Y    = 4;
+static const int ROW_H    = 28;
+static const int GAP_Y    = 3;
 static const int PAD_X    = 12;
 static const int LABEL_W  = 92;
 static const int RADIUS   = 8;
@@ -1622,7 +1622,7 @@ static int  sel = 0;
 static bool dirtySettings = false;
 static bool uiDirty = false;
 
-static const char* items[] = {"Brightness", "Theme", "Accent", "NeoPixel", "Auto Scan"};
+static const char* items[] = {"Brightness", "Theme", "Accent", "NeoPixel", "Auto Scan", "Touch"};
 static const int N = sizeof(items)/sizeof(items[0]);
 
 static uint8_t  last_brightness;
@@ -1868,6 +1868,26 @@ static void drawSwitchRow(bool on, bool selected, int row) {
 static void drawNeoPixel(bool on, bool selected) { drawSwitchRow(on, selected, 3); }
 static void drawAutoScan(bool on, bool selected) { drawSwitchRow(on, selected, 4); }
 
+static Rect rTouchCalibBtn() {
+  Rect r = rowRect(5);
+  const int w = 86;
+  const int h = 20;
+  const int x = r.x + r.w - w - 6;
+  const int y = r.y + (r.h - h) / 2;
+  return makeRect(x, y, w, h);
+}
+static void drawTouchCalibWidget(bool selected) {
+  Rect r = rowRect(5);
+  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
+  Rect b = rTouchCalibBtn();
+  FeatureUI::drawButtonRect(b.x, b.y, b.w, b.h, "Calibrate",
+                            selected ? FeatureUI::ButtonStyle::Primary : FeatureUI::ButtonStyle::Secondary);
+}
+static void drawTouchCalib(bool selected) {
+  drawCardStatic(5, selected);
+  drawTouchCalibWidget(selected);
+}
+
 static Rect backRect(){
   int h = tft.height();
   int bwTotal = SCREEN_W - PAD_X*2;
@@ -1933,6 +1953,7 @@ static void drawAll() {
   drawNeoPixel(s.neopixelEnabled, sel==3);
   bool autoScan = (s.autoWifiScan || s.autoBleScan);
   drawAutoScan(autoScan, sel==4);
+  drawTouchCalib(sel==5);
 
   drawFooter(false, false);
 
@@ -1962,6 +1983,7 @@ static void redrawIfChanged() {
     drawCardStatic(3, sel==3);  drawSwitchWidgetRow(s.neopixelEnabled, sel==3, 3);
     bool autoScan = (s.autoWifiScan || s.autoBleScan);
     drawCardStatic(4, sel==4);  drawSwitchWidgetRow(autoScan, sel==4, 4);
+    drawCardStatic(5, sel==5);  drawTouchCalibWidget(sel==5);
     last_sel = sel;
   } else {
     if (s.brightness != last_brightness) {
@@ -2154,6 +2176,13 @@ static void handleTouch() {
         lastToggleMs = now;
       }
     }
+  } else if (sel == 5) {
+    Rect cb = rTouchCalibBtn();
+    if (tx >= cb.x - 10 && tx <= cb.x + cb.w + 6 && ty >= cb.y - 6 && ty <= cb.y + cb.h + 6) {
+      touchRunCalibrationScreen();
+      drawAll();
+      delay(150);
+    }
   }
 }
 
@@ -2219,6 +2248,7 @@ void loop(){
     else if (sel==2)                   { applyAccent((s.accentColor + 1) % ACCENT_PRESET_COUNT); }
     else if (sel==3)                   { applyNeoPixel(true); }
     else if (sel==4)                   { applyAutoScan(true); }
+    else if (sel==5)                   { touchRunCalibrationScreen(); drawAll(); }
     changedByButtons=true;
     lastActionMs = now;
   }
@@ -3129,11 +3159,20 @@ static void drawTarget(int x,int y){
 }
 
 void setup(){
+#if defined(BOARD_CYD)
+  touchRunCalibrationScreen();
+  feature_exit_requested = true;
+#else
   stepIdx=0;
   drawTarget(pts[0][0], pts[0][1]);
+#endif
 }
 
 void loop(){
+#if defined(BOARD_CYD)
+  feature_exit_requested = true;
+  return;
+#else
   if (stepIdx>=4){
     uint16_t xMin = min(xs[0], xs[3]);
     uint16_t xMax = max(xs[1], xs[2]);
@@ -3141,11 +3180,7 @@ void loop(){
     uint16_t yMax = max(ys[2], ys[3]);
     auto& s = settings();
     s.touchXMin = xMin; s.touchXMax = xMax;
-#if defined(BOARD_CYD)
-    s.touchYMin = yMin; s.touchYMax = yMax;
-#else
     s.touchYMin = yMax; s.touchYMax = yMin;
-#endif
 
     bool ok = settingsSave();
 
@@ -3171,5 +3206,6 @@ void loop(){
     if (stepIdx<4) drawTarget(pts[stepIdx][0], pts[stepIdx][1]);
   }
   delay(100);
+#endif
 }
 }

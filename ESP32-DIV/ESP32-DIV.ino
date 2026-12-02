@@ -4567,12 +4567,18 @@ void setup() {
   // Keep boot lightweight on ESP32 — status bar updates from loop() instead.
 #endif
 
+  setupTouchscreen();
+#if defined(BOARD_CYD)
+  // First boot without NVS touch calibration, or holding screen right after splash, triggers Bruce-style 4-corner calibration.
+  if (!touchLoadCalibration() || isTouchDownDismiss(120)) {
+    touchRunCalibrationScreen();
+  }
+#endif
+
   menu_initialized = false;
   currentBatteryVoltage = readBatteryVoltage();
   displayMenu();
   drawStatusBar(currentBatteryVoltage, false);
-
-  setupTouchscreen();
 
   last_interaction_time = millis();
   Serial.println("[boot] ready");

@@ -13,8 +13,8 @@ Flash directly to **`0x0`** on an **ESP32-2432S028 (2.8" CYD)**:
 
 | Target Board | File | Flash / Partitions | Key Highlights | SHA-256 |
 | :--- | :--- | :--- | :--- | :--- |
-| **16MB Upgraded CYD** | [`firmware/Slender-DIV-CYD-16MB-merged.bin`](firmware/Slender-DIV-CYD-16MB-merged.bin) | 16 MB (`default_16MB.csv`: 6.25 MB OTA app0/app1, 3.375 MB SPIFFS) | Classic ESP32 runtime + full feature set including **BLE Rubber Ducky** (`NimBLEHIDDevice`) | `BC69D1875FAA8287A9ABB9491221AF9B7DEFF2C40E848C835BF731691B79F43F` |
-| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`min_spiffs.csv`: 1.875 MB OTA app0/app1, 128 KB SPIFFS) | Classic ESP32 runtime for stock 4 MB `ESP32-2432S028R` modules | `B3B896A1A6B50FE78FEC938F774A2C391A5B62F3E70E33DFFA160096695F5091` |
+| **16MB Upgraded CYD** | [`firmware/Slender-DIV-CYD-16MB-merged.bin`](firmware/Slender-DIV-CYD-16MB-merged.bin) | 16 MB (`default_16MB.csv`: 6.25 MB OTA app0/app1, 3.375 MB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `6390AD484BEDFF86F3C8852EF20A5E27EEF7CD73B760E0244246ED12D4BC9951` |
+| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`min_spiffs.csv`: 1.875 MB OTA app0/app1, 128 KB SPIFFS) | Classic ESP32 runtime for stock 4 MB `ESP32-2432S028R` + bit-banged NVS touch calibration | `9326BB9A9C64E8BEE63456631362B5F2F35730417A74293F807083400E11256A` |
 
 > **16MB Hardware Note:** The 16MB build targets classic ESP32 CYD boards upgraded to 16MB SPI flash while preserving **GPIO 16 (`NRF24 CE`)** and **GPIO 17 (`PN532 SS`)** as normal GPIOs (PSRAM is kept disabled so GPIO 16/17 remain conflict-free).
 
@@ -53,6 +53,7 @@ All radio, display, touch, storage, IR, NFC, and UART lines are mapped without G
 
 ## Firmware Highlights
 
+- **Bit-Banged CYD Touch & 4-Corner NVS Calibration (`CYD28_TouchR`)**: Uses software bit-banged SPI (`CLK=25`, `MOSI=32`, `MISO=39`, `CS=33`, `IRQ=36`) to eliminate VSPI collisions with SD/CC1101/NRF24. Automatically launches 4-corner calibration (with automatic X/Y swap & axis inversion detection) on first boot when NVS `"sdiv_touch"` has no calibration saved, saves calibration persistently to ESP32 NVS, supports holding the touchscreen during startup splash to force recalibration, and adds **Touch -> Calibrate** inside **Settings** as well as **Tools -> Touch Calibrate**.
 - **REDIHAT Branding & Theme**: Custom REDIHAT LABS boot splash (`184x136` RGB565), `"Slender DIV"` UI & serial banner, `0xF800` crimson-red accents on pure black dark theme surfaces, and 100% backlight brightness on startup.
 - **Clean E07 PA/LNA Control**: Built directly into `subghz.cpp` (`subghzSetPa`), switching `TX_EN=4` and `RX_EN=0` strictly mutually exclusively across Replay, Saved Profiles, Jammer, Brute Force, and Jamming Detector, and returning both pins to idle on exit.
 - **Single-NRF24 CYD Isolation**: Guards secondary/tertiary `RF24` instances (`BleJammer`, `ProtoKill`) and routes Scanner, ESB Sniffer, ESB Replay, and MouseJack exclusively through `CE=16` / `CSN=26`, keeping Touch `CLK=25`, CC1101 `CS=27`/`GDO0=22`, and PA `TX_EN=4` untouched.
