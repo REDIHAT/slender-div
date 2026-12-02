@@ -25,14 +25,14 @@ uint16_t uiUniversalColor();
 #endif
 #define TFT_GREENYELLOW GREEN
 
-#define BG_Dark        0x20e4
+#define BG_Dark        0x0000
 #define BG_Light       0xf7de
-#define FG_Dark        0x3166
+#define FG_Dark        0x0841
 #define FG_Light       0xe73c
-#define LINE_Dark      0x8410  
+#define LINE_Dark      0x4208  
 #define LINE_Light     0x8410  
-#define ICON_Dark      0xFBE4 
-#define ICON_Light     0xFBE4
+#define ICON_Dark      0xF800 
+#define ICON_Light     0xF800
 #define TEXT_Dark      0xFFFF
 #define TEXT_Light     0x0000   
 #define UI_ACCENT      0x3166
@@ -79,20 +79,14 @@ uint16_t uiUniversalColor();
 
 /*──────────────────── Project Info ────────────────────*/
 #ifndef ESP32DIV_NAME
-#define ESP32DIV_NAME "ESP32-DIV"
+#define ESP32DIV_NAME "Slender DIV"
 #endif
 #ifndef ESP32DIV_VERSION
 #define ESP32DIV_VERSION "v1.7.2"
 #endif
 
 
-static inline constexpr uint8_t k0() { return (uint8_t)('h' - '`'); }
-
-static const uint8_t OBF_PN[]   = {77, 91, 88, 59, 58, 37, 76, 65, 94};                              
-static const uint8_t OBF_DN[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96};                           
-static const uint8_t OBF_EM[]   = {107, 97, 110, 109, 122, 124, 109, 107, 96, 72, 111, 101, 105, 97, 100, 38, 107, 103, 101};  
-static const uint8_t OBF_GH[]   = {111, 97, 124, 96, 125, 106, 38, 107, 103, 101, 39, 107, 97, 110, 109, 122, 124, 109, 107, 96}; 
-static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 102, 109, 124};       
+static inline constexpr uint8_t k0() { return (uint8_t)('h' - '`'); }       
 
 /*──────────────────── Board Selection ────────────────────*/
 // Default is selected in BoardConfig.h. You can also pass a BOARD_* define
@@ -107,7 +101,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 
 #if defined(BOARD_CYD)
 #ifndef ESP32DIV_BOARD_NAME
-#define ESP32DIV_BOARD_NAME "CYD ESP32-2432S028R"
+#define ESP32DIV_BOARD_NAME "Slender DIV CYD"
 #endif
 #ifndef HAS_PCF8574_BUTTONS
 #define HAS_PCF8574_BUTTONS 0
@@ -424,7 +418,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef PN532_SS
 #if defined(BOARD_CYD)
-#define PN532_SS   25
+#define PN532_SS   17
 #else
 #define PN532_SS   5
 #endif
@@ -433,7 +427,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 /* UART (if you use hardware serial on external pins) */
 #ifndef RX_PIN
 #if defined(BOARD_CYD)
-#define RX_PIN 35
+#define RX_PIN 1
 #elif defined(BOARD_ESP32_DIV_V1)
 #define RX_PIN 16
 #else
@@ -442,7 +436,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef TX_PIN
 #if defined(BOARD_CYD)
-#define TX_PIN 22
+#define TX_PIN 3
 #elif defined(BOARD_ESP32_DIV_V1)
 #define TX_PIN 26
 #else
@@ -453,7 +447,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 /* Neo-6M GPS — GPS module TX → ESP RX, GPS RX → ESP TX (optional). Uses UART2 by default. */
 #ifndef GPS_UART_RX
 #if defined(BOARD_CYD)
-#define GPS_UART_RX 35
+#define GPS_UART_RX 1
 #elif defined(BOARD_ESP32_DIV_V1)
 #define GPS_UART_RX 3
 #else
@@ -462,7 +456,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef GPS_UART_TX
 #if defined(BOARD_CYD)
-#define GPS_UART_TX 22
+#define GPS_UART_TX 3
 #elif defined(BOARD_ESP32_DIV_V1)
 #define GPS_UART_TX 1
 #else
@@ -538,6 +532,22 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #define CC1101_GDO2 SUBGHZ_RX_PIN
 #endif
 
+/* E07 / CC1101 External PA/LNA control (-1 = unused) */
+#ifndef CC1101_TX_EN
+#if defined(BOARD_CYD)
+#define CC1101_TX_EN 4
+#else
+#define CC1101_TX_EN -1
+#endif
+#endif
+#ifndef CC1101_RX_EN
+#if defined(BOARD_CYD)
+#define CC1101_RX_EN 0
+#else
+#define CC1101_RX_EN -1
+#endif
+#endif
+
 /* SubGHz debug (0=off, 1=on) */
 #ifndef SUBGHZ_DEBUG
 #define SUBGHZ_DEBUG 0
@@ -555,7 +565,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef CSN_PIN_1
 #if defined(BOARD_CYD)
-#define CSN_PIN_1 17
+#define CSN_PIN_1 26
 #elif defined(BOARD_ESP32_DIV_V1)
 #define CSN_PIN_1 5
 #else
@@ -564,7 +574,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef CE_PIN_2
 #if defined(BOARD_CYD)
-#define CE_PIN_2  22
+#define CE_PIN_2  -1
 #elif defined(BOARD_ESP32_DIV_V1)
 #define CE_PIN_2  26
 #else
@@ -573,7 +583,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef CSN_PIN_2
 #if defined(BOARD_CYD)
-#define CSN_PIN_2 27
+#define CSN_PIN_2 -1
 #elif defined(BOARD_ESP32_DIV_V1)
 #define CSN_PIN_2 27
 #else
@@ -582,7 +592,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef CE_PIN_3
 #if defined(BOARD_CYD)
-#define CE_PIN_3  4
+#define CE_PIN_3  -1
 #elif defined(BOARD_ESP32_DIV_V1)
 #define CE_PIN_3  16
 #else
@@ -591,7 +601,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef CSN_PIN_3
 #if defined(BOARD_CYD)
-#define CSN_PIN_3 25
+#define CSN_PIN_3 -1
 #elif defined(BOARD_ESP32_DIV_V1)
 #define CSN_PIN_3 17
 #else
@@ -601,10 +611,18 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 
 /* nRF24 bit-bang CE/CSN pair used by Scanner / ESB / MouseJack helpers. */
 #ifndef NRF24_SCAN_CE
+#if defined(BOARD_CYD)
+#define NRF24_SCAN_CE  CE_PIN_1
+#else
 #define NRF24_SCAN_CE  CE_PIN_3
 #endif
+#endif
 #ifndef NRF24_SCAN_CSN
+#if defined(BOARD_CYD)
+#define NRF24_SCAN_CSN CSN_PIN_1
+#else
 #define NRF24_SCAN_CSN CSN_PIN_3
+#endif
 #endif
 /* Shared SPI pinout for those nRF features (must match board SD/CC1101 bus on v1). */
 #if BOARD_HAS_ESP32S3
@@ -650,7 +668,7 @@ static const uint8_t OBF_WB[]   = {75, 97, 110, 109, 122, 92, 109, 107, 96, 38, 
 #endif
 #ifndef IR_TX_PIN
 #if defined(BOARD_CYD)
-#define IR_TX_PIN 4
+#define IR_TX_PIN 22
 #elif defined(BOARD_ESP32_DIV_V1)
 #define IR_TX_PIN 5
 #else

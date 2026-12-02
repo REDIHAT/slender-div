@@ -47,7 +47,7 @@ extern TFT_eSPI tft;
 namespace Ducky {
 
 static const char* DUCKY_DIR = "/ducky";
-static const char* DEV_NAME  = "ESP32S3 Ducky";
+static const char* DEV_NAME  = "Slender DIV Ducky";
 
 #define COL_BG     TFT_BLACK
 #define COL_FG     TFT_WHITE

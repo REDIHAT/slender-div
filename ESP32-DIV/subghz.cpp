@@ -445,6 +445,47 @@ namespace subjammer { void subjammerHandleNavButtons(); }
 namespace SavedProfile { void profileHandleNavButtons(); }
 namespace SubBrute { void bruteHandleNavButtons(); }
 
+static inline void subghzSetPa(bool txActive, bool rxActive) {
+#if defined(CC1101_TX_EN) && (CC1101_TX_EN >= 0) && defined(CC1101_RX_EN) && (CC1101_RX_EN >= 0)
+  pinMode(CC1101_TX_EN, OUTPUT);
+  pinMode(CC1101_RX_EN, OUTPUT);
+  if (txActive && !rxActive) {
+    digitalWrite(CC1101_RX_EN, LOW);
+    digitalWrite(CC1101_TX_EN, HIGH);
+  } else if (rxActive && !txActive) {
+    digitalWrite(CC1101_TX_EN, LOW);
+    digitalWrite(CC1101_RX_EN, HIGH);
+  } else {
+    digitalWrite(CC1101_TX_EN, LOW);
+    digitalWrite(CC1101_RX_EN, LOW);
+  }
+#elif defined(CC1101_TX_EN) && (CC1101_TX_EN >= 0)
+  pinMode(CC1101_TX_EN, OUTPUT);
+  digitalWrite(CC1101_TX_EN, txActive ? HIGH : LOW);
+#elif defined(CC1101_RX_EN) && (CC1101_RX_EN >= 0)
+  pinMode(CC1101_RX_EN, OUTPUT);
+  digitalWrite(CC1101_RX_EN, rxActive ? HIGH : LOW);
+#else
+  (void)txActive;
+  (void)rxActive;
+#endif
+}
+
+static inline void subghzCcSetTx() {
+  subghzSetPa(true, false);
+  ELECHOUSE_cc1101.SetTx();
+}
+
+static inline void subghzCcSetRx() {
+  subghzSetPa(false, true);
+  ELECHOUSE_cc1101.SetRx();
+}
+
+static inline void subghzCcSetIdle() {
+  ELECHOUSE_cc1101.setSidle();
+  subghzSetPa(false, false);
+}
+
 namespace replayat {
 
 #define EEPROM_SIZE 1440
@@ -584,17 +625,20 @@ static constexpr uint8_t BUZZER_LEDC_CH = 7;
 static bool buzzerArmed = false;
 static uint32_t buzzerOffAtMs = 0;
 static void replayBeep(uint16_t hz = 2200, uint16_t ms = 60) {
-  #ifdef BUZZER_PIN
+  #if defined(BUZZER_PIN) && (BUZZER_PIN >= 0)
   ledcSetup(BUZZER_LEDC_CH, 4000, 8);
   ledcAttachPin(BUZZER_PIN, BUZZER_LEDC_CH);
   ledcWriteTone(BUZZER_LEDC_CH, hz);
   buzzerArmed = true;
   buzzerOffAtMs = millis() + ms;
+  #else
+  (void)hz;
+  (void)ms;
   #endif
 }
 
 static void replayBeepPoll() {
-  #ifdef BUZZER_PIN
+  #if defined(BUZZER_PIN) && (BUZZER_PIN >= 0)
   if (!buzzerArmed) return;
   if ((int32_t)(millis() - buzzerOffAtMs) < 0) return;
   ledcWriteTone(BUZZER_LEDC_CH, 0);
@@ -670,9 +714,9 @@ static uint32_t replayDecodeMinDwellMs() {
 
 static void tuneToIndex(uint16_t idx, bool persist = true) {
   currentFrequencyIndex = idx % freqCount();
-  ELECHOUSE_cc1101.setSidle();
+  subghzCcSetIdle();
   ELECHOUSE_cc1101.setMHZ(subghz_frequency_list[currentFrequencyIndex] / 1000000.0);
-  ELECHOUSE_cc1101.SetRx();
+  subghzCcSetRx();
   if (persist) {
     EEPROM.put(ADDR_FREQ, currentFrequencyIndex);
     EEPROM.commit();
@@ -998,7 +1042,7 @@ void sendSignal() {
     delay(100);
     pinMode(REPLAY_TX_PIN, OUTPUT);
     mySwitch.enableTransmit(REPLAY_TX_PIN);
-    ELECHOUSE_cc1101.SetTx();
+    subghzCcSetTx();
 
     tft.fillRect(0, 40, 240, kReplayStatusLineY - 40, TFT_BLACK);
 
@@ -1018,7 +1062,7 @@ void sendSignal() {
     mySwitch.disableTransmit();
     pinMode(REPLAY_TX_PIN, INPUT);
     pinMode(REPLAY_RX_PIN, INPUT);
-    ELECHOUSE_cc1101.SetRx();
+    subghzCcSetRx();
     delay(50);
     replayArmReceive();
 
@@ -1394,6 +1438,7 @@ void ReplayAttackSetup() {
 
   /* Bring radio up after UI/SPI activity so first entry RX matches re-entry. */
   ELECHOUSE_cc1101.Init();
+  subghzSetPa(false, false);
   ELECHOUSE_cc1101.setCCMode(0);
   ELECHOUSE_cc1101.setModulation(2);
   ELECHOUSE_cc1101.setRxBW(500.0);
@@ -1413,6 +1458,7 @@ void ReplayAttackLoop() {
 
     if (feature_active && (feature_exit_requested || featureExitButtonPressed())) {
         replayDisarmReceive();
+        subghzCcSetIdle();
         feature_exit_requested = true;
         return;
     }
@@ -2012,14 +2058,14 @@ void transmitProfile(int index) {
     if (!selectedValid) return;
     Profile profileToSend = selectedProfile;
 
-    ELECHOUSE_cc1101.setSidle();
+    subghzCcSetIdle();
     ELECHOUSE_cc1101.setMHZ(profileToSend.frequency / 1000000.0);
 
     mySwitch.disableReceive();
     delay(100);
     pinMode(SUBGHZ_TX_PIN, OUTPUT);
     mySwitch.enableTransmit(SUBGHZ_TX_PIN);
-    ELECHOUSE_cc1101.SetTx();
+    subghzCcSetTx();
 
     profileClearContentArea(TFT_BLACK);
     tft.setCursor(10, 30 + yshift);
@@ -2042,7 +2088,7 @@ void transmitProfile(int index) {
     mySwitch.disableTransmit();
     pinMode(SUBGHZ_TX_PIN, INPUT);
     pinMode(SUBGHZ_RX_PIN, INPUT);
-    ELECHOUSE_cc1101.SetRx();
+    subghzCcSetRx();
     delay(50);
     mySwitch.enableReceive(SUBGHZ_RX_PIN);
 
@@ -2238,11 +2284,12 @@ void saveSetup() {
     uiDrawn = false;
 
     ELECHOUSE_cc1101.Init();
+    subghzSetPa(false, false);
     ELECHOUSE_cc1101.setCCMode(0);
     ELECHOUSE_cc1101.setModulation(2);
     pinMode(SUBGHZ_RX_PIN, INPUT);
     pinMode(SUBGHZ_TX_PIN, INPUT);
-    ELECHOUSE_cc1101.SetRx();
+    subghzCcSetRx();
 
     mySwitch.enableReceive(SUBGHZ_RX_PIN);
     mySwitch.setRepeatTransmit(8);
@@ -2259,6 +2306,8 @@ void saveSetup() {
 void saveLoop() {
 
     if (feature_active && (feature_exit_requested || featureExitButtonPressed())) {
+        mySwitch.disableReceive();
+        subghzCcSetIdle();
         feature_exit_requested = true;
         return;
     }
@@ -2371,11 +2420,13 @@ static void subjammerToggleJam() {
   if (jammingRunning) {
     Serial.println("Jamming started");
     ELECHOUSE_cc1101.setMHZ(targetFrequency);
-    ELECHOUSE_cc1101.SetTx();
+    pinMode(SUBGHZ_TX_PIN, OUTPUT);
+    subghzCcSetTx();
   } else {
     Serial.println("Jamming stopped");
-    ELECHOUSE_cc1101.setSidle();
-    digitalWrite(TX_PIN, LOW);
+    subghzCcSetIdle();
+    pinMode(SUBGHZ_TX_PIN, OUTPUT);
+    digitalWrite(SUBGHZ_TX_PIN, LOW);
   }
   updateDisplay();
   lastDebounceTime = millis();
@@ -2406,10 +2457,12 @@ static void subjammerFreqPrev() {
 static void subjammerApplyFrequency() {
   ELECHOUSE_cc1101.setMHZ(targetFrequency);
   if (jammingRunning) {
-    ELECHOUSE_cc1101.SetTx();
+    pinMode(SUBGHZ_TX_PIN, OUTPUT);
+    subghzCcSetTx();
   } else {
-    ELECHOUSE_cc1101.setSidle();
-    digitalWrite(TX_PIN, LOW);
+    subghzCcSetIdle();
+    pinMode(SUBGHZ_TX_PIN, OUTPUT);
+    digitalWrite(SUBGHZ_TX_PIN, LOW);
   }
 }
 
@@ -2638,11 +2691,13 @@ void runUI() {
                     if (jammingRunning) {
                         Serial.println("Jamming started");
                         ELECHOUSE_cc1101.setMHZ(targetFrequency);
-                        ELECHOUSE_cc1101.SetTx();
+                        pinMode(SUBGHZ_TX_PIN, OUTPUT);
+                        subghzCcSetTx();
                     } else {
                         Serial.println("Jamming stopped");
-                        ELECHOUSE_cc1101.setSidle();
-                        digitalWrite(TX_PIN, LOW);
+                        subghzCcSetIdle();
+                        pinMode(SUBGHZ_TX_PIN, OUTPUT);
+                        digitalWrite(SUBGHZ_TX_PIN, LOW);
                     }
                     updateDisplay();
                     lastDebounceTime = millis();
@@ -2746,11 +2801,13 @@ void subjammerSetup() {
     ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
 
     ELECHOUSE_cc1101.Init();
+    subghzSetPa(false, false);
     ELECHOUSE_cc1101.setModulation(0);
     ELECHOUSE_cc1101.setRxBW(500.0);
     ELECHOUSE_cc1101.setPA(12);
     ELECHOUSE_cc1101.setMHZ(targetFrequency);
-    ELECHOUSE_cc1101.SetTx();
+    pinMode(SUBGHZ_TX_PIN, OUTPUT);
+    subghzCcSetTx();
 
     randomSeed(analogRead(0));
 
@@ -2776,6 +2833,10 @@ void subjammerSetup() {
 void subjammerLoop() {
 
     if (feature_active && (feature_exit_requested || featureExitButtonPressed())) {
+        jammingRunning = false;
+        subghzCcSetIdle();
+        pinMode(SUBGHZ_TX_PIN, OUTPUT);
+        digitalWrite(SUBGHZ_TX_PIN, LOW);
         feature_exit_requested = true;
         return;
     }
@@ -2823,12 +2884,13 @@ void subjammerLoop() {
     subjammerAutoSweepIfDue();
 
     if (jammingRunning) {
-        ELECHOUSE_cc1101.SetTx();
+        pinMode(SUBGHZ_TX_PIN, OUTPUT);
+        subghzCcSetTx();
 
         if (continuousMode) {
             ELECHOUSE_cc1101.SpiWriteReg(CC1101_TXFIFO, 0xFF);
             ELECHOUSE_cc1101.SpiStrobe(CC1101_STX);
-            digitalWrite(TX_PIN, HIGH);
+            digitalWrite(SUBGHZ_TX_PIN, HIGH);
         } else {
             for (int i = 0; i < 10; i++) {
                 uint32_t noise = random(16777216);
@@ -2980,7 +3042,7 @@ static uint32_t bruteLfsrFeedback(uint8_t n, uint32_t state) {
 }
 
 static void bruteRadioIdle() {
-  ELECHOUSE_cc1101.setSidle();
+  subghzCcSetIdle();
   digitalWrite(BRUTE_TX_PIN, LOW);
 }
 
@@ -2997,14 +3059,14 @@ static void brutePrepareTx() {
 #endif
   ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
   ELECHOUSE_cc1101.setGDO(CC1101_GDO0, CC1101_GDO2);
-  ELECHOUSE_cc1101.setSidle();
+  subghzCcSetIdle();
   ELECHOUSE_cc1101.setMHZ(bruteFreqMHz());
   ELECHOUSE_cc1101.setCCMode(0);
   ELECHOUSE_cc1101.setModulation(2);
   ELECHOUSE_cc1101.setPA(12);
   pinMode(BRUTE_TX_PIN, OUTPUT);
   digitalWrite(BRUTE_TX_PIN, LOW);
-  ELECHOUSE_cc1101.SetTx();
+  subghzCcSetTx();
 }
 
 static void bruteFinishTx() {
@@ -3412,7 +3474,7 @@ static void runBruteForce() {
       drawProgressBody(false);
       maintainTouchNavBar();
       // TFT SPI can disturb CC1101 — re-enter TX for the next burst.
-      ELECHOUSE_cc1101.SetTx();
+      subghzCcSetTx();
       lastUiMs = now;
       yield();
     }
@@ -3600,12 +3662,13 @@ void subBruteSetup() {
   ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
   ELECHOUSE_cc1101.setGDO(CC1101_GDO0, CC1101_GDO2);
   ELECHOUSE_cc1101.Init();
+  subghzSetPa(false, false);
   ELECHOUSE_cc1101.setCCMode(0);
   ELECHOUSE_cc1101.setModulation(2);
   ELECHOUSE_cc1101.setRxBW(500.0);
   ELECHOUSE_cc1101.setPA(12);
   ELECHOUSE_cc1101.setMHZ(bruteFreqMHz());
-  ELECHOUSE_cc1101.setSidle();
+  subghzCcSetIdle();
   pinMode(BRUTE_TX_PIN, INPUT);
 
   s_freqIndex = 11;
@@ -3640,6 +3703,7 @@ void subBruteSetup() {
 
 void subBruteLoop() {
   if (feature_active && (feature_exit_requested || featureExitButtonPressed())) {
+    bruteRadioIdle();
     feature_exit_requested = true;
     s_stopRequested = true;
     return;
@@ -3764,18 +3828,19 @@ static JdDisp s_disp;
 static void cc1101BeginRx() {
   ELECHOUSE_cc1101.setSpiPin(CC1101_SCK, CC1101_MISO, CC1101_MOSI, CC1101_CS);
   ELECHOUSE_cc1101.Init();
+  subghzSetPa(false, false);
   ELECHOUSE_cc1101.setModulation(2);
   ELECHOUSE_cc1101.setRxBW(JD_RXBW);
   ELECHOUSE_cc1101.setGDO(CC1101_GDO0, CC1101_GDO2);
   ELECHOUSE_cc1101.setMHZ(kFreqHz[freqIdx] / 1000000.0);
-  ELECHOUSE_cc1101.SetRx();
+  subghzCcSetRx();
 }
 
 static void tuneTo(uint8_t idx) {
   freqIdx = idx % kFreqCount;
-  ELECHOUSE_cc1101.setSidle();
+  subghzCcSetIdle();
   ELECHOUSE_cc1101.setMHZ(kFreqHz[freqIdx] / 1000000.0);
-  ELECHOUSE_cc1101.SetRx();
+  subghzCcSetRx();
   s_disp.freqIdx = 255;
 }
 
@@ -4203,7 +4268,7 @@ static void handleInput() {
 }
 
 static void exitCleanup() {
-  ELECHOUSE_cc1101.setSidle();
+  subghzCcSetIdle();
   restoreSdAfterSharedSpi();
 }
 

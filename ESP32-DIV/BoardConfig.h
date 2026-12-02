@@ -1,11 +1,13 @@
 #pragma once
 
 // Select the hardware target.
-// Leave all lines commented to use the ESP32-DIV V2 wiring.
+// Defaults to BOARD_CYD (2.8" ESP32-2432S028) when no BOARD_* build flag is supplied.
 
-// #define BOARD_CYD
+#if !defined(BOARD_CYD) && !defined(BOARD_ESP32_DIV_V1) && !defined(BOARD_ESP32_DIV_V2)
+#define BOARD_CYD
 // #define BOARD_ESP32_DIV_V1
-#define BOARD_ESP32_DIV_V2
+// #define BOARD_ESP32_DIV_V2
+#endif
 
 // Set to 0 to hide the on-screen touch nav bar (5 footer buttons).
 // Touch button input will still work when this is disabled.

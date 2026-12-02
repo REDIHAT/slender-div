@@ -10,6 +10,7 @@
 #include "freertos/task.h"
 #include "icon.h"
 #include "gps.h"
+#include "redihat_logo.h"
 #include "shared.h"
 #include "utils.h"
 
@@ -873,9 +874,11 @@ static int8_t s_sdLastGoodCs = -1;
 
 /** After a failed mount on classic ESP32, do not keep retrying (SD.begin can WDT). */
 static bool s_sdMountGaveUp = false;
+static bool s_sdDeferredBoot = false;
 
 void sdRetryMount() {
   s_sdMountGaveUp = false;
+  s_sdDeferredBoot = false;
 }
 
 /** Deselect every other SPI slave that shares the SD bus so none holds MISO. */
@@ -903,8 +906,16 @@ static void sdReleaseOtherChipSelects() {
 #if defined(CSN_PIN_3)
   sdRaiseCsPin(CSN_PIN_3);
 #endif
-  // Scanner bit-bangs CE/CSN on these pins; keep CE low / CSN high after leaving.
-#if defined(CE_PIN_3)
+  // Scanner/ESB/MouseJack bit-bang or SPI CE/CSN on these pins; keep CE low / CSN high after leaving.
+#if defined(NRF24_SCAN_CE) && (NRF24_SCAN_CE >= 0)
+  pinMode(NRF24_SCAN_CE, OUTPUT);
+  digitalWrite(NRF24_SCAN_CE, LOW);
+#endif
+#if defined(CE_PIN_1) && (CE_PIN_1 >= 0)
+  pinMode(CE_PIN_1, OUTPUT);
+  digitalWrite(CE_PIN_1, LOW);
+#endif
+#if defined(CE_PIN_3) && (CE_PIN_3 >= 0)
   pinMode(CE_PIN_3, OUTPUT);
   digitalWrite(CE_PIN_3, LOW);
 #endif
@@ -947,15 +958,14 @@ void initSDCard() {
 #endif
 
 #if !BOARD_HAS_ESP32S3
-  // Classic ESP32: raise CS only. Full SD.begin is deferred — boot mount was
-  // rebooting right after the intro ("3 sd").
+  // Classic ESP32: raise CS only at boot; actual SD.begin waits until a feature
+  // or File Manager asks for SD so boot UI finishes reliably.
 #if defined(SD_CS)
   pinMode(SD_CS, OUTPUT);
   digitalWrite(SD_CS, HIGH);
 #endif
   sdReleaseOtherChipSelects();
-  // Block auto-mount from settingsLoad / status bar until an SD feature asks.
-  s_sdMountGaveUp = true;
+  s_sdDeferredBoot = true;
   updateSdCardStatus();
   return;
 #else
@@ -1076,6 +1086,12 @@ bool isSDCardAvailable() {
   }
 
 #if !BOARD_HAS_ESP32S3
+  if (s_sdDeferredBoot) {
+    if (!feature_active) {
+      return false;
+    }
+    s_sdDeferredBoot = false;
+  }
   if (s_sdMountGaveUp) {
     return false;
   }
@@ -1239,46 +1255,49 @@ void loading(int frameDelay, uint16_t color, int16_t x, int16_t y, int repeats, 
 }
 
 void displayLogo(uint16_t color, int displayTime) {
-  int16_t bitmapWidth = 150;
-  int16_t bitmapHeight = 150;
-  int16_t screenWidth = tft.width();
-  int16_t screenHeight = tft.height();
-  int16_t logoX = (screenWidth - bitmapWidth) / 2;
-  int16_t logoY = (screenHeight - bitmapHeight) / 2 - 20;
+  const int16_t screenWidth = tft.width();
+  const int16_t screenHeight = tft.height();
+  const int16_t logoX = (screenWidth - REDIHAT_LOGO_W) / 2;
+  const int16_t logoY = (screenHeight - REDIHAT_LOGO_H) / 2 - 36;
 
-  tft.fillRect(logoX, logoY, bitmapWidth, bitmapHeight, TFT_BLACK);
-  tft.drawBitmap(logoX, logoY, bitmap_icon_cifer, bitmapWidth, bitmapHeight, color);
+  tft.fillScreen(TFT_BLACK);
 
-  tft.setTextColor(color);
+  uint16_t lineBuf[REDIHAT_LOGO_W];
+  const bool oldSwapBytes = tft.getSwapBytes();
+  tft.setSwapBytes(true);
+  for (int row = 0; row < REDIHAT_LOGO_H; ++row) {
+    const uint8_t* srcRow = redihat_logo_pixels + (row * REDIHAT_LOGO_W);
+    for (int col = 0; col < REDIHAT_LOGO_W; ++col) {
+      const uint8_t idx = pgm_read_byte(srcRow + col);
+      lineBuf[col] = pgm_read_word(&redihat_logo_palette[idx]);
+    }
+    tft.pushImage(logoX, logoY + row, REDIHAT_LOGO_W, 1, lineBuf);
+  }
+  tft.setSwapBytes(oldSwapBytes);
+
+  tft.setTextDatum(TC_DATUM);
   tft.setTextFont(1);
 
   tft.setTextSize(2);
-  int16_t textX = screenWidth / 3.5;
-  int16_t textY = logoY + bitmapHeight + 10;
-  tft.setCursor(textX, textY);
-  tftPrintObf(OBF_PN, sizeof(OBF_PN));
+  tft.setTextColor(color, TFT_BLACK);
+  int16_t textY = logoY + REDIHAT_LOGO_H + 14;
+  tft.drawString(ESP32DIV_NAME, screenWidth / 2, textY);
 
   tft.setTextSize(1);
-  textX = screenWidth / 3.5;
-  textY += 20;
-  tft.setCursor(textX, textY);
-  tft.print("by ");
-  tftPrintObf(OBF_DN, sizeof(OBF_DN));
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  textY += 24;
+  tft.drawString("by REDIHAT LABS", screenWidth / 2, textY);
 
-  textX = screenWidth / 2.5;
-  textY += 50;
-  tft.setCursor(textX, textY);
-  // Version is intentionally NOT obfuscated.
-  tft.print(ESP32DIV_VERSION);
+  tft.setTextColor(UI_DIM_TEXT, TFT_BLACK);
+  textY += 16;
+  tft.drawString(ESP32DIV_VERSION, screenWidth / 2, textY);
+  tft.setTextDatum(TL_DATUM);
 
   Serial.println("==================================");
-  serialPrintObf(OBF_PN, sizeof(OBF_PN), true);
-  Serial.print("Developed by: "); serialPrintObf(OBF_DN, sizeof(OBF_DN), true);
-  // Version is intentionally NOT obfuscated.
+  Serial.println(ESP32DIV_NAME);
+  Serial.println("Developed by: REDIHAT LABS");
   Serial.print("Version:      "); Serial.println(ESP32DIV_VERSION);
-  Serial.print("Contact:      "); serialPrintObf(OBF_EM, sizeof(OBF_EM), true);
-  Serial.print("GitHub:       "); serialPrintObf(OBF_GH, sizeof(OBF_GH), true);
-  Serial.print("Website:      "); serialPrintObf(OBF_WB, sizeof(OBF_WB), true);
+  Serial.println("GitHub:       https://github.com/REDIHAT/slender-div");
   Serial.println("==================================");
 
   delay(displayTime);

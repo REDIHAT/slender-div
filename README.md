@@ -1,262 +1,100 @@
 <div align="center">
-
-  <img src="https://github.com/user-attachments/assets/1f70e8ba-d8be-4889-959a-700294068a3e" alt="ESP32-DIV Banner" width="100%"/>
-
-  <br/>
-  <br/>
-
-  <p align="center">
-    <a href="https://github.com/cifertech/ESP32-DIV"><img src="https://img.shields.io/static/v1?label=cifertech&message=ESP32-DIV&color=orange&logo=github"/></a>
-    <a href="https://github.com/cifertech/ESP32-DIV"><img src="https://img.shields.io/github/stars/cifertech/ESP32-DIV?style=social"/></a>
-    <a href="https://github.com/cifertech/ESP32-DIV"><img src="https://img.shields.io/github/forks/cifertech/ESP32-DIV?style=social"/></a>
-    <img src="https://img.shields.io/github/downloads/cifertech/esp32-div/total?color=orange&label=downloads&logo=github"/>
-    <img src="https://img.shields.io/badge/ESP32-Offensive%20%2B%20Defensive-orange?logo=espressif"/>
-    <img src="https://img.shields.io/badge/license-MIT-orange"/>
-  </p>
-
-  <p align="center">
-    <a href="https://twitter.com/techcifer"><img src="https://img.shields.io/badge/Twitter-orange?logo=x&logoColor=black"/></a>
-    <a href="https://www.instagram.com/cifertech/"><img src="https://img.shields.io/badge/Instagram-orange?logo=instagram&logoColor=black"/></a>
-    <a href="https://www.youtube.com/c/techcifer"><img src="https://img.shields.io/badge/YouTube-orange?logo=youtube&logoColor=black"/></a>
-    <a href="https://cifertech.net/"><img src="https://img.shields.io/badge/Website-orange?logo=googlechrome&logoColor=black"/></a>
-  </p>
-
+  <img src="media/redihat_logo.png" alt="REDIHAT LABS" width="180" />
+  <h1>Slender DIV</h1>
+  <p><strong>2.8" CYD (ESP32-2432S028) Firmware Edition — by REDIHAT LABS</strong></p>
+  <p>Built on the classic ESP32 (v1) architecture from ESP32-DIV v1.7.2, tailored for 2.8" CYD hardware with external E07-433M20S PA/LNA switching, single-radio NRF24L01+PA+LNA, PN532 SPI NFC, GPS UART, IR transceiver, and the REDIHAT Red-on-Black theme.</p>
 </div>
 
-&nbsp;
+---
 
-## 📖 Explore the ESP32-DIV Wiki
+## Pre-Built Merged Binaries
 
-Complete project story, in-depth tutorials, and all the features in [Wiki](https://github.com/cifertech/ESP32-DIV/wiki)! From Wi-Fi deauthentication attacks to Sub-GHz signal replay, the Wiki covers everything you need to get started. [Click here to explore now!](https://github.com/cifertech/ESP32-DIV/wiki)
+Flash directly to **`0x0`** on an **ESP32-2432S028 (2.8" CYD)**:
 
-> ⚡ **Skip the IDE** — flash directly from your browser at [cifertech.github.io/ESP32-DIV](https://cifertech.github.io/ESP32-DIV)
+| Target Board | File | Flash / Partitions | Key Highlights | SHA-256 |
+| :--- | :--- | :--- | :--- | :--- |
+| **16MB Upgraded CYD** | [`firmware/Slender-DIV-CYD-16MB-merged.bin`](firmware/Slender-DIV-CYD-16MB-merged.bin) | 16 MB (`default_16MB.csv`: 6.25 MB OTA app0/app1, 3.375 MB SPIFFS) | Classic ESP32 runtime + full feature set including **BLE Rubber Ducky** (`NimBLEHIDDevice`) | `BC69D1875FAA8287A9ABB9491221AF9B7DEFF2C40E848C835BF731691B79F43F` |
+| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`min_spiffs.csv`: 1.875 MB OTA app0/app1, 128 KB SPIFFS) | Classic ESP32 runtime for stock 4 MB `ESP32-2432S028R` modules | `B3B896A1A6B50FE78FEC938F774A2C391A5B62F3E70E33DFFA160096695F5091` |
 
-<div>&nbsp;</div>
+> **16MB Hardware Note:** The 16MB build targets classic ESP32 CYD boards upgraded to 16MB SPI flash while preserving **GPIO 16 (`NRF24 CE`)** and **GPIO 17 (`PN532 SS`)** as normal GPIOs (PSRAM is kept disabled so GPIO 16/17 remain conflict-free).
 
-<!-- About the Project -->
-## :star2: About the Project
-ESP32-DIV is an open-source, multi-band wireless toolkit built on the **ESP32-S3**. It covers Wi-Fi, BLE, 2.4GHz, Sub-GHz, IR, RFID/NFC, and GPS. all from a compact handheld device with a touchscreen UI. Whether you're analyzing wireless traffic, testing signal resilience, or building your own RF tools, ESP32-DIV gives you a single platform to do it all.
+---
 
+## Quick Flash (esptool)
 
-> [!WARNING]
-> This project is intended for **educational and research purposes only**. Use only on networks and devices you own or have explicit permission to test. Unauthorized use may violate local laws.
+**16MB Upgraded CYD:**
+```bash
+esptool --chip esp32 --baud 921600 write_flash -z --flash_mode dio --flash_freq 80m --flash_size 16MB 0x0 firmware/Slender-DIV-CYD-16MB-merged.bin
+```
 
+**Standard 4MB CYD:**
+```bash
+esptool --chip esp32 --baud 921600 write_flash -z --flash_mode dio --flash_freq 80m --flash_size 4MB 0x0 firmware/Slender-DIV-CYD-4MB-merged.bin
+```
 
+---
 
+## 2.8" CYD + E07 PA Pinout (`BOARD_CYD`)
 
+All radio, display, touch, storage, IR, NFC, and UART lines are mapped without GPIO conflicts:
 
-<!-- Features -->
-## :dart: Features
-<details>
-<summary><strong>📡 Wi-Fi</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Packet Monitor | Real-time waterfall graph across all 14 channels; optional PCAP logging to SD |
-| Wi-Fi Scanner | Lists nearby networks with extended details |
-| Beacon Spammer | Broadcasts fake SSIDs (custom or random) |
-| Deauth Attack | Sends deauthentication frames to disrupt client connections |
-| Deauth Detector | Monitors for incoming deauth attacks |
-| Captive Portal | AP + DNS + web server; clone networks and force sign-in pages |
-| Probe Flood | Floods probe requests to stress-test APs |
-| Hidden SSID Revealer | Forces hidden networks to expose their SSID |
-| WPS Scanner | Detects access points with WPS enabled |
-| ARP Scanner | Maps all devices on a network with IP and MAC after joining |
-| Karma Attack | Listens for probe requests and impersonates saved networks to auto-connect devices |
+| Subsystem | Bus / Interface | Pins |
+| :--- | :--- | :--- |
+| **ILI9341 Display (240x320)** | HSPI (`55 MHz`) | `SCLK=14`, `MOSI=13`, `MISO=12`, `CS=15`, `DC=2`, `RST=-1`, `BL=21` |
+| **XPT2046 Touchscreen** | Dedicated Touch SPI | `CLK=25`, `MOSI=32`, `MISO=39`, `CS=33`, `IRQ=36` |
+| **MicroSD Card** | VSPI | `SCK=18`, `MISO=19`, `MOSI=23`, `CS=5` |
+| **CC1101 + E07-433M20S PA** | VSPI + PA/LNA | `SCK=18`, `MISO=19`, `MOSI=23`, `CS=27`, `GDO0(TX)=22`, `GDO2(RX)=35`, `TX_EN=4`, `RX_EN=0` |
+| **NRF24L01+PA+LNA (Single Radio)** | VSPI | `SCK=18`, `MISO=19`, `MOSI=23`, `CE=16`, `CSN=26` (`radio2`/`radio3` disabled on CYD) |
+| **PN532 NFC / RFID** | Software SPI on VSPI lines | `SCK=18`, `MISO=19`, `MOSI=23`, `SS=17` |
+| **GPS (UART2, 9600 baud)** | UART2 | `RX=1`, `TX=3` |
+| **Infrared (IR)** | Digital TX/RX | `RX=35`, `TX=22` |
 
-</details>
-<details>
-<summary><strong>🔵 Bluetooth</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| BLE Scanner | Discovers hidden and visible BLE devices |
-| BLE Sniffer | Tracks MAC, RSSI, packet count, and last-seen time |
-| BLE Spoofer | Broadcasts fake BLE advertisements |
-| Sour Apple | Spoof Apple BLE advertisements (e.g., AirDrop popups) |
-| BLE Jammer | Disrupts BLE and classic Bluetooth channels |
-| BLE Rubber Ducky | Acts as a BLE keyboard; executes scripts from `/ducky` on SD |
-| AirTag Spoofer | Broadcasts fake AirTag signals into the Find My network |
-| AirTag Sniffer | Monitors for AirTags in range |
-| Skimmer Detect | Scans for BLE signatures matching known card skimmer profiles |
+---
 
-</details>
-<details>
-<summary><strong>📶 2.4GHz / NRF24</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| 2.4GHz Scanner | Spectrum analyzer across 128 channels (Zigbee, custom RF, etc.) |
-| Protokill | Disrupts Zigbee, Wi-Fi, and other 2.4GHz protocols |
-| ESB Sniffer | Passively captures Enhanced ShockBurst NRF24 packets |
-| ESB Replay | Replays captured ESB packets |
-| MouseJack Scan | Detects vulnerable wireless mice and keyboards |
-| MouseJack Inject | Injects keystrokes into vulnerable wireless receivers |
+## Firmware Highlights
 
-</details>
-<details>
-<summary><strong>📻 Sub-GHz</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Replay Attack | Captures and replays Sub-GHz commands (e.g., garage doors, remotes) |
-| Sub-GHz Jammer | Disrupts Sub-GHz communication across various bands |
-| Saved Profiles | Stores and manages captured signal profiles |
-| De Bruijn / Brute Force | Cycles through all possible fixed codes for Sub-GHz remotes |
-| Jamming Detector | Receive-only monitor that detects Sub-GHz jamming attacks (e.g. car-fob jamming) |
+- **REDIHAT Branding & Theme**: Custom REDIHAT LABS boot splash (`184x136` RGB565), `"Slender DIV"` UI & serial banner, `0xF800` crimson-red accents on pure black dark theme surfaces, and 100% backlight brightness on startup.
+- **Clean E07 PA/LNA Control**: Built directly into `subghz.cpp` (`subghzSetPa`), switching `TX_EN=4` and `RX_EN=0` strictly mutually exclusively across Replay, Saved Profiles, Jammer, Brute Force, and Jamming Detector, and returning both pins to idle on exit.
+- **Single-NRF24 CYD Isolation**: Guards secondary/tertiary `RF24` instances (`BleJammer`, `ProtoKill`) and routes Scanner, ESB Sniffer, ESB Replay, and MouseJack exclusively through `CE=16` / `CSN=26`, keeping Touch `CLK=25`, CC1101 `CS=27`/`GDO0=22`, and PA `TX_EN=4` untouched.
+- **Reliable SD Card Remounting**: Defers SD mount cleanly past boot for classic ESP32 stability and enables mounting automatically as soon as any SD-backed feature opens.
 
-</details>
-<details>
-<summary><strong>📺 Infrared (IR)</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| IR Replay Attack | Captures real IR presses, visualizes, replays, and saves to SD |
-| IR Saved Profiles | Browses IR captures; preserves signal and carrier frequency |
-| Universal IR Controller | Built-in profiles, SD imports, favorites, and remote-style control |
+---
 
-</details>
-<details>
-<summary><strong>🧲 RFID / NFC</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Card Reader | Reads UID and tag identification |
-| Card Clone | Copies supported writable tags |
-| Dump | Reads sectors/blocks when keys are available |
-| Decode Access | Interprets access bits and ACL-style fields from dumps |
-| Erase | Wipes supported writable tags |
-| Jam Reader | Impedes another reader with RF patterns |
-| Tag Disrupt | Advanced disruption flows for authorized physical tests |
-| Disrupt Emulate | Disruption combined with emulation-style flows |
+## Features Included
 
-</details>
-<details>
-<summary><strong>🛰️ GPS</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Wardriver | Logs GNSS position with Wi-Fi/BLE observations to SD |
-| Satellite Scanner | Shows satellites in view, signal strength, and fix diagnostics |
+- **Wi-Fi**: Packet Monitor (+ SD PCAP capture), Beacon Spammer, Deauther, Wi-Fi Scanner, Captive Portal (+ AP Cloner), Probe/Karma Attack, Channel Analyzer, Web Firmware Update.
+- **Bluetooth / BLE**: BLE Spam, BLE Scanner, BLE Jammer, BLE Sniffer, BLE Rubber Ducky (enabled in 16MB build).
+- **2.4 GHz (NRF24)**: 2.4 GHz Channel Scanner, Protocol Kill / Jammer, ESB Sniffer & Replay, MouseJack & Keystroke Injector.
+- **Sub-GHz (CC1101)**: Replay Attack, Saved Profiles, Sub-GHz Jammer, De Bruijn / Brute Force, Jamming Detector.
+- **Infrared (IR)**: Capture & Replay, Saved Profiles, Universal IR Controller.
+- **RFID / NFC (PN532)**: Card Reader, Clone, Sector Dump, Access Decode, Erase, Disrupt/Jam Reader.
+- **GPS & System Tools**: Wardriver (WiGLE CSV), Satellite Scanner, SD File Manager, SD Firmware Updater, Touch Calibrate, Display/Accent/Scan Settings.
 
-</details>
-<details>
-<summary><strong>🧰 Device & System</strong></summary>
-  
-| Tool | Description |
-|------|-------------|
-| Serial Monitor | Mirrors serial traffic on the TFT for field debugging |
-| SD File Manager | Browses and manages files on the SD card |
-| Update Firmware | Flashes new firmware from SD |
-| Touch Calibrate | Four-corner XPT2046 touchscreen calibration |
-| Settings | Brightness, dark/light theme, NeoPixel, background auto-scan |
+---
 
-</details>
+## Building From Source
 
-<div>&nbsp;</div>
+### PlatformIO (Recommended)
+```bash
+# Build 16MB upgraded CYD firmware + merged binary
+pio run -e Slender-DIV-CYD-16MB
 
-<!-- ESP32-DIV --> 
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/52e5be67-9dc7-4b08-bd2a-0a4e4235cf9d" alt="ESP32-DIV Beta" style="width: 1920px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v2</p>
-    </td>    
-  </tr>
-</table>
+# Build standard 4MB CYD firmware + merged binary
+pio run -e Slender-DIV-CYD-4MB
+```
+Merged `.bin` files are automatically generated in `firmware/`.
 
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/466ffd1b-9807-47ce-b221-5a6bffc1aa7d" alt="ESP32-DIV Beta" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV Beta</p>
-    </td>    
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/fd8ba7d9-0409-4180-af42-a3e6e82b29b3" alt="ESP32-DIV v1" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v1</p>
-    </td>
-  </tr>
-</table>
+> **Windows Note:** If repository path depth exceeds Windows 260-character path limits during library compilation, map a short drive letter (e.g., `subst W: <repo-path>`) before running `pio run -d W:\`.
 
-<div>&nbsp;</div>
+### Arduino IDE
+1. Open `ESP32-DIV/ESP32-DIV.ino` (`BOARD_CYD` is pre-selected in `ESP32-DIV/BoardConfig.h`).
+2. Select **ESP32 Dev Module** (`esp32` board package v2.0.x), Flash Size **16MB (128Mb)** (`default_16MB`) or **4MB (32Mb)** (`min_spiffs`).
+3. Apply `Libraries/User_Setup cyd.h` to your `TFT_eSPI` setup and install libraries listed in `platformio.ini`.
 
-<!-- Hardware Overview --> 
-## 🔧 Hardware Overview
+---
 
-ESP32DIV consists of two boards:
+## Credits & License
 
-### 🧠 Main Board
-- **ESP32-S3** – Main microcontroller with Wi-Fi and BLE
-- **ILI9341 TFT Display** – 2.8" UI display
-- **LF33** – 3.3V regulator
-- **IP5306** – Lithium battery charging and protection
-- **CP2102** – USB-to-serial for flashing
-- **PCF8574** – I/O expander for buttons
-- **SD Card Slot** – Stores logs and captured signals
-- **Push Buttons** – Navigation and interaction
-- **Antenna Connector** – External antenna support
-- **WS2812 NeoPixels** - Giving better feedback
-- **Buzzer** - It shares a GPIO with the battery voltage divider, so using it is optional.
-
-### 🛡️ Shield
-- **3x NRF24 Modules** – 2.4GHz jamming and spoofing
-- **1x CC1101 Module** – Sub-GHz jamming and replay
-- **Multiple antennas** - Extended range
-- **IR Transceiver** - Capture & replay IR remotes
-
-<div>&nbsp;</div>
-
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/0aeca1bb-9023-43a0-9f62-f89ced53098f" alt="ESP32-DIV Beta" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v2 Main Board</p>
-    </td>    
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/bbfa2c55-02e0-4795-b003-fde06f2d64d9" alt="ESP32-DIV v1" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v2 Shield</p>
-    </td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/b4e3ad5e-4f43-4c08-ae33-d713be0a3855" alt="ESP32-DIV Beta" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v1 Main Board</p>
-    </td>    
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/21f10c62-5e6c-4565-8b86-7b89e24680c3" alt="ESP32-DIV v1" style="width: 600px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">ESP32-DIV v1 Shield</p>
-    </td>
-  </tr>
-</table>
-
-
-<div>&nbsp;</div>
-
-<!-- License --> 
-## :warning: License
- 
-Distributed under the MIT License. See LICENSE.txt for more information.
-
-
-
-
-<!-- Support & Contributions -->
-## Support & Contributions
-
-- 💬 Found a bug or have a feature request? Open an [Issue](https://github.com/cifertech/ESP32-DIV/issues)
-- ⭐ Like the project? Star the repo!
-- 🛠 Want to contribute? Fork it and submit a pull request.
-‎
-
-
-<!-- Contact -->
-## Contact 
-
-- Support me on Patreon [patreon.com/cifertech](https://www.patreon.com/cifertech)
-- CiferTech - [@X](https://twitter.com/techcifer) - CiferTech@gmali.com
-- Project Link: [https://github.com/cifertech/ESP32-DIV](https://github.com/cifertech/ESP32-DIV)
-
- 
+- Original `ESP32-DIV` firmware by [CiferTech](https://github.com/cifertech/ESP32-DIV)
+- **Slender DIV** 2.8" CYD edition maintained by **REDIHAT LABS** ([`github.com/REDIHAT/slender-div`](https://github.com/REDIHAT/slender-div))
+- Distributed under the **MIT License** — see [`LICENSE`](LICENSE).

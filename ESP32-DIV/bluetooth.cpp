@@ -3122,8 +3122,12 @@ void exit() {
 namespace BleJammer {
 
 RF24 radio1(CE_PIN_1, CSN_PIN_1, 16000000);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
 RF24 radio2(CE_PIN_2, CSN_PIN_2, 16000000);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
 RF24 radio3(CE_PIN_3, CSN_PIN_3, 16000000);
+#endif
 
 enum OperationMode { BLE_MODULE, Bluetooth_MODULE };
 OperationMode currentMode = BLE_MODULE;
@@ -3238,21 +3242,22 @@ void configureRadio(RF24 &radio, const byte* channels, size_t size) {
 
 void initializeRadiosMultiMode() {
   bool radio1Active = false;
-  bool radio2Active = false;
-  bool radio3Active = false;
 
   if (radio1.begin()) {
     configureRadio(radio1, channelGroup1, sizeof(channelGroup1));
     radio1Active = true;
   }
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
   if (radio2.begin()) {
     configureRadio(radio2, channelGroup2, sizeof(channelGroup2));
-    radio2Active = true;
   }
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
   if (radio3.begin()) {
     configureRadio(radio3, channelGroup3, sizeof(channelGroup3));
-    radio3Active = true;
   }
+#endif
+  (void)radio1Active;
 }
 
 void initializeRadios() {
@@ -3261,8 +3266,12 @@ void initializeRadios() {
 
   } else {
     radio1.powerDown();
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
     radio2.powerDown();
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
     radio3.powerDown();
+#endif
   }
 }
 
@@ -3380,15 +3389,23 @@ void blejamLoop() {
       int randomIndex = random(0, sizeof(ble_channels) / sizeof(ble_channels[0]));
       int channel = ble_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
 
     } else if (currentMode == Bluetooth_MODULE) {
       int randomIndex = random(0, sizeof(bluetooth_channels) / sizeof(bluetooth_channels[0]));
       int channel = bluetooth_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
     }
   }
 
@@ -4997,8 +5014,12 @@ void exit() {
 namespace ProtoKill {
 
 RF24 radio1(CE_PIN_1, CSN_PIN_1, 16000000);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
 RF24 radio2(CE_PIN_2, CSN_PIN_2, 16000000);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
 RF24 radio3(CE_PIN_3, CSN_PIN_3, 16000000);
+#endif
 
 enum OperationMode { BLE_MODULE, Bluetooth_MODULE, WiFi_MODULE, VIDEO_TX_MODULE, RC_MODULE, USB_WIRELESS_MODULE, ZIGBEE_MODULE, NRF24_MODULE };
 OperationMode currentMode = WiFi_MODULE;
@@ -5131,21 +5152,22 @@ void configureRadio(RF24 &radio, const byte* channels, size_t size) {
 
 void initializeRadiosMultiMode() {
   bool radio1Active = false;
-  bool radio2Active = false;
-  bool radio3Active = false;
 
   if (radio1.begin()) {
     configureRadio(radio1, channelGroup1, sizeof(channelGroup1));
     radio1Active = true;
   }
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
   if (radio2.begin()) {
     configureRadio(radio2, channelGroup2, sizeof(channelGroup2));
-    radio2Active = true;
   }
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
   if (radio3.begin()) {
     configureRadio(radio3, channelGroup3, sizeof(channelGroup3));
-    radio3Active = true;
   }
+#endif
+  (void)radio1Active;
 }
 
 void initializeRadios() {
@@ -5154,8 +5176,12 @@ void initializeRadios() {
 
   } else {
     radio1.powerDown();
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
     radio2.powerDown();
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
     radio3.powerDown();
+#endif
   }
 }
 
@@ -5292,57 +5318,89 @@ void prokillLoop() {
       int randomIndex = random(0, sizeof(ble_channels) / sizeof(ble_channels[0]));
       int channel = ble_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
 
     } else if (currentMode == Bluetooth_MODULE) {
       int randomIndex = random(0, sizeof(bluetooth_channels) / sizeof(bluetooth_channels[0]));
       int channel = bluetooth_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
 
     } else if (currentMode == WiFi_MODULE) {
       int randomIndex = random(0, sizeof(WiFi_channels) / sizeof(WiFi_channels[0]));
       int channel = WiFi_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
 
     } else if (currentMode == USB_WIRELESS_MODULE) {
       int randomIndex = random(0, sizeof(usbWireless_channels) / sizeof(usbWireless_channels[0]));
       int channel = usbWireless_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
 
     } else if (currentMode == VIDEO_TX_MODULE) {
       int randomIndex = random(0, sizeof(videoTransmitter_channels) / sizeof(videoTransmitter_channels[0]));
       int channel = videoTransmitter_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
 
     } else if (currentMode == RC_MODULE) {
       int randomIndex = random(0, sizeof(rc_channels) / sizeof(rc_channels[0]));
       int channel = rc_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
 
     } else if (currentMode == ZIGBEE_MODULE) {
       int randomIndex = random(0, sizeof(zigbee_channels) / sizeof(zigbee_channels[0]));
       int channel = zigbee_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
 
     } else if (currentMode == NRF24_MODULE) {
       int randomIndex = random(0, sizeof(nrf24_channels) / sizeof(nrf24_channels[0]));
       int channel = nrf24_channels[randomIndex];
       radio1.setChannel(channel);
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
       radio2.setChannel(channel);
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
       radio3.setChannel(channel);
+#endif
     }
   }
 
@@ -5360,8 +5418,12 @@ void exit() {
   modeChangeRequested1 = false;
   jammerToggleRequested = false;
   radio1.powerDown();
+#if !defined(BOARD_CYD) && (CE_PIN_2 >= 0) && (CSN_PIN_2 >= 0)
   radio2.powerDown();
+#endif
+#if !defined(BOARD_CYD) && (CE_PIN_3 >= 0) && (CSN_PIN_3 >= 0)
   radio3.powerDown();
+#endif
   restoreSdAfterSharedSpi();
 }
 
@@ -5685,7 +5747,7 @@ static bool esbOpenLogFile() {
     esbConfigureRadio();
     return false;
   }
-  s_logFile.println("# ESP32-DIV ESB Sniffer");
+  s_logFile.println("# Slender DIV ESB Sniffer");
   s_logFile.println("# format: ms,ch,len,hex");
   s_logFile.flush();
   s_logFileOpen = true;
@@ -8062,8 +8124,8 @@ static const char* kPayloads[] = {
   "hello",
   "Hello World!",
   "test123",
-  "ESP32-DIV",
-  "CiferTech",
+  "Slender DIV",
+  "REDIHAT LABS",
   "admin",
 };
 static constexpr int kPayloadCount = sizeof(kPayloads) / sizeof(kPayloads[0]);

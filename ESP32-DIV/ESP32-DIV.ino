@@ -4240,20 +4240,18 @@ void handleAboutPage() {
   tft.setTextFont(2);
   tft.setTextColor(UI_ICON, UI_BG);
   tft.setCursor(16, 40);
-  tftPrintObf(OBF_PN, sizeof(OBF_PN));
+  tft.print(ESP32DIV_NAME);
 
   tft.setTextFont(1);
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
   tft.setCursor(16, 60);
-  tft.print("by ");
-  tftPrintObf(OBF_DN, sizeof(OBF_DN));
-  tft.print(" - ");
+  tft.print("by REDIHAT LABS - ");
   tft.print(ESP32DIV_VERSION);
 
   tft.drawFastHLine(12, 78, 216, UI_LINE);
 
   const int xLabel = 16;
-  const int xValue = 80;
+  const int xValue = 72;
   int y = 96;
   const int step = 22;
 
@@ -4267,10 +4265,10 @@ void handleAboutPage() {
 
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
   tft.setCursor(xLabel, y);
-  tft.print("Mail");
+  tft.print("Flash");
   tft.setTextColor(UI_TEXT, UI_BG);
   tft.setCursor(xValue, y);
-  tftPrintObf(OBF_EM, sizeof(OBF_EM));
+  tft.printf("%u MB", (unsigned)(ESP.getFlashChipSize() / (1024u * 1024u)));
   y += step;
 
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
@@ -4278,15 +4276,15 @@ void handleAboutPage() {
   tft.print("GitHub");
   tft.setTextColor(UI_TEXT, UI_BG);
   tft.setCursor(xValue, y);
-  tftPrintObf(OBF_GH, sizeof(OBF_GH));
+  tft.print("github.com/REDIHAT");
   y += step;
 
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
   tft.setCursor(xLabel, y);
-  tft.print("Web");
+  tft.print("Repo");
   tft.setTextColor(UI_TEXT, UI_BG);
   tft.setCursor(xValue, y);
-  tftPrintObf(OBF_WB, sizeof(OBF_WB));
+  tft.print("slender-div");
 
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
   tft.setCursor(16, 300);
@@ -4519,7 +4517,7 @@ void setup() {
 
   ledcSetup(PWM_CHANNEL, PWM_FREQ, PWM_RESOLUTION);
   ledcAttachPin(BACKLIGHT_PIN, PWM_CHANNEL);
-  setBrightness(80);
+  setBrightness(BKL_LEVEL_MAX);
 
   applyThemeToPalette(settings().theme);
 
@@ -4528,7 +4526,7 @@ void setup() {
   loading(100, UI_ICON, 0, 0, 2, true);
 
   tft.fillScreen(TFT_BLACK);
-  displayLogo(TFT_WHITE, 500);
+  displayLogo(RED, 700);
 
   initSDCard();
 

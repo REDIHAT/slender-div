@@ -2840,8 +2840,8 @@ static bool wardConvertWardCsvToWigle(const char* srcPath, File& out) {
   if (!in) {
     return false;
   }
-  out.print("WigleWifi-1.6,appRelease=1.0,model=ESP32-DIV,release=1.0,device=wardrive,display=,board=ESP32,"
-             "brand=ESP32-DIV,star=Sol,body=3,subBody=0\r\n");
+  out.print("WigleWifi-1.6,appRelease=1.0,model=Slender-DIV,release=1.0,device=wardrive,display=,board=ESP32,"
+             "brand=REDIHAT,star=Sol,body=3,subBody=0\r\n");
   out.print("MAC,SSID,AuthMode,FirstSeen,Channel,Frequency,RSSI,CurrentLatitude,CurrentLongitude,AltitudeMeters,"
             "AccuracyMeters,RCOIs,MfgrId,Type\r\n");
 
@@ -3022,7 +3022,7 @@ static bool wardWigleStreamUpload(File& csv, const char* uploadName, const char*
     return false;
   }
 
-  const char* boundary = "----esp32divWigle7aF3";
+  const char* boundary = "----slenderdivWigle7aF3";
   char partDonate[160];
   snprintf(partDonate, sizeof(partDonate),
            "--%s\r\n"
@@ -3041,7 +3041,7 @@ static bool wardWigleStreamUpload(File& csv, const char* uploadName, const char*
   const size_t contentLen = part1Len + head2Len + fileLen + tailLen;
 
   cli.printf("POST /api/v2/file/upload HTTP/1.1\r\nHost: api.wigle.net\r\n");
-  cli.printf("User-Agent: ESP32-DIV-Wardrive/1\r\n");
+  cli.printf("User-Agent: Slender-DIV-Wardrive/1\r\n");
   cli.printf("Authorization: Basic %s\r\n", b64Auth);
   cli.printf("Content-Type: multipart/form-data; boundary=%s\r\n", boundary);
   cli.printf("Content-Length: %u\r\n\r\n", (unsigned)contentLen);

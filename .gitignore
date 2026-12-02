@@ -1,0 +1,14 @@
+# PlatformIO / IDE
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+*.pyo
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Root binaries (keep tracked firmware/ and bundled artifacts)
+/*.bin
+/*.elf
