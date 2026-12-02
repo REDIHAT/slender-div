@@ -14,7 +14,7 @@ Flash directly to **`0x0`** on an **ESP32-2432S028 (2.8" CYD)**:
 | Target Board | File | Flash / Partitions | Key Highlights | SHA-256 |
 | :--- | :--- | :--- | :--- | :--- |
 | **16MB Upgraded CYD** | [`firmware/Slender-DIV-CYD-16MB-merged.bin`](firmware/Slender-DIV-CYD-16MB-merged.bin) | 16 MB (`default_16MB.csv`: 6.25 MB OTA app0/app1, 3.375 MB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `520EB5A77021E10E24CC30B4A58FB27F4A281151DDAD37F1B1C5E5DA2CE27410` |
-| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`min_spiffs.csv`: 1.875 MB OTA app0/app1, 128 KB SPIFFS) | Classic ESP32 runtime for stock 4 MB `ESP32-2432S028R` + bit-banged NVS touch calibration | `2D474ACF7EE0D8BD44EABBAD4419A3C8E02B6B9C42B0CE34A1EEA0526FA037C0` |
+| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`huge_app.csv`: 3 MB app0 / No OTA, 896 KB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `B2162EABB58354B8875CCAAEA14E567D2C0C9BDBCEF8E24A12D4A89BA0FCCE10` |
 
 > **Hardware Note:** The 16MB build targets classic ESP32 CYD boards upgraded to 16MB SPI flash while preserving **GPIO 16 (`NRF24 CE`)**, **GPIO 4 (`NRF24 CSN`)**, and **GPIO 17 (`PN532 SS`)** as normal GPIOs (PSRAM stays disabled so GPIO 16/17 remain conflict-free).
 
@@ -64,7 +64,7 @@ All radio, display, touch, storage, IR, NFC, and UART lines are mapped without G
 ## Features Included
 
 - **Wi-Fi**: Packet Monitor (+ SD PCAP capture), Beacon Spammer, Deauther, Wi-Fi Scanner, Captive Portal (+ AP Cloner), Probe/Karma Attack, Channel Analyzer, Web Firmware Update.
-- **Bluetooth / BLE**: BLE Spam, BLE Scanner, BLE Jammer, BLE Sniffer, BLE Rubber Ducky (enabled in 16MB build).
+- **Bluetooth / BLE**: BLE Spam, BLE Scanner, BLE Jammer, BLE Sniffer, BLE Rubber Ducky (enabled in both 16MB and 4MB builds).
 - **2.4 GHz (NRF24)**: 2.4 GHz Channel Scanner, Protocol Kill / Jammer, ESB Sniffer & Replay, MouseJack & Keystroke Injector.
 - **Sub-GHz (CC1101)**: Replay Attack, Saved Profiles, Sub-GHz Jammer, De Bruijn / Brute Force, Jamming Detector.
 - **Infrared (IR)**: Capture & Replay, Saved Profiles, Universal IR Controller.
@@ -89,7 +89,7 @@ Merged `.bin` files are automatically generated in `firmware/`.
 
 ### Arduino IDE
 1. Open `ESP32-DIV/ESP32-DIV.ino` (`BOARD_CYD` is pre-selected in `ESP32-DIV/BoardConfig.h`).
-2. Select **ESP32 Dev Module** (`esp32` board package v2.0.x), Flash Size **16MB (128Mb)** (`default_16MB`) or **4MB (32Mb)** (`min_spiffs`).
+2. Select **ESP32 Dev Module** (`esp32` board package v2.0.x), Flash Size **16MB (128Mb)** (`default_16MB`) or **4MB (32Mb)** (`huge_app`, 3MB APP / No OTA).
 3. Apply `Libraries/User_Setup cyd.h` to your `TFT_eSPI` setup and install libraries listed in `platformio.ini`.
 
 ---
