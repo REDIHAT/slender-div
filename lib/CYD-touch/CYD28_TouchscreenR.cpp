@@ -254,6 +254,7 @@ void CYD28_TouchR::update() {
 
     if (z < 0) z = 0;
     if (z < threshold) {
+        msraw = now;
         zraw = 0;
         if (z < CYD28_TouchR_Z_THRES_INT) {
 #if CYD28_TouchR_IRQ >= 0

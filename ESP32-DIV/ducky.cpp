@@ -7,6 +7,7 @@
 #include <TFT_eSPI.h>
 #include <vector>
 #include "Touchscreen.h"
+#include "bleconfig.h"
 #include "icon.h"
 #include "shared.h"
 #include "utils.h"
@@ -235,7 +236,7 @@ static Tap readTap() {
     lastX = x; lastY = y;
   } else if (touching && !now) {
     touching = false;
-    if (ms - touchDownMs >= 20 && ms - touchDownMs <= 800) {
+    if (ms - touchDownMs <= 900) {
       t.has = true; t.x = lastX; t.y = lastY; t.time = ms;
     }
   }
@@ -1137,9 +1138,8 @@ static void startBleKeyboard(const char* devName) {
   hid->startServices();
   hid->setBatteryLevel(100);
 
-  auto* sec = new NimBLESecurity();
-  sec->setAuthenticationMode(ESP_LE_AUTH_REQ_SC_BOND);
-  sec->setCapability(BLE_HS_IO_NO_INPUT_OUTPUT);
+  NimBLEDevice::setSecurityAuth(true, false, true);
+  NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
 
   NimBLEAdvertisementData advData;
   advData.setFlags(0x06);
@@ -1153,16 +1153,24 @@ static void startBleKeyboard(const char* devName) {
   NimBLEAdvertisementData scanRsp; scanRsp.setName(devName);
 
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
-  if (adv) adv->stop();
-  adv->setAdvertisementData(advData);
-  adv->setScanResponseData(scanRsp);
-  adv->setAdvertisementType(BLE_GAP_CONN_MODE_UND);
-  adv->setMinInterval(0x00A0);
-  adv->setMaxInterval(0x0140);
-  adv->start();
+  if (adv) {
+    adv->stop();
+    adv->setAdvertisementData(advData);
+    adv->setScanResponseData(scanRsp);
+    adv->setAdvertisementType(BLE_GAP_CONN_MODE_UND);
+    adv->setMinInterval(0x00A0);
+    adv->setMaxInterval(0x0140);
+    adv->start();
+  }
 }
 
 void enter() {
+
+  if (!bleRequireStackOrExit()) {
+    ducky_active = false;
+    feature_exit_requested = true;
+    return;
+  }
 
 #ifdef SD_CD
   pinMode(SD_CD, INPUT_PULLUP);
@@ -1181,6 +1189,21 @@ void enter() {
     return;
   }
 #endif
+
+  if (!mountSD() || !ensureDuckyDir()) {
+    tft.fillRect(0, TOOLBAR_Y - 1, DISPLAY_WIDTH,
+                 DISPLAY_HEIGHT - (TOOLBAR_Y - 1) - duckyFooterReserve(), COL_BG);
+    tft.setTextColor(UI_WARN, COL_BG);
+    tft.setTextFont(2);
+    tft.drawCentreString("SD mount failed", DISPLAY_WIDTH/2, DISPLAY_HEIGHT/2 - 14, 2);
+    tft.setTextFont(1);
+    tft.setTextColor(UI_TEXT, COL_BG);
+    tft.drawCentreString("Returning...", DISPLAY_WIDTH/2, DISPLAY_HEIGHT/2 + 10, 1);
+    delay(900);
+    ducky_active = false;
+    feature_exit_requested = true;
+    return;
+  }
 
   ducky_active = true;
   setTouchButtonInputEnabled(true);
@@ -1214,20 +1237,6 @@ void enter() {
     KbdReport idle{}; inputChr->setValue((uint8_t*)&idle, sizeof(idle)); inputChr->notify();
   }
 
-  if (!mountSD() || !ensureDuckyDir()) {
-    tft.fillRect(0, TOOLBAR_Y - 1, DISPLAY_WIDTH,
-                 DISPLAY_HEIGHT - (TOOLBAR_Y - 1) - duckyFooterReserve(), COL_BG);
-    tft.setTextColor(UI_WARN, COL_BG);
-    tft.setTextFont(2);
-    tft.drawCentreString("SD mount failed", DISPLAY_WIDTH/2, DISPLAY_HEIGHT/2 - 14, 2);
-    tft.setTextFont(1);
-    tft.setTextColor(UI_TEXT, COL_BG);
-    tft.drawCentreString("Returning...", DISPLAY_WIDTH/2, DISPLAY_HEIGHT/2 + 10, 1);
-    delay(900);
-    ducky_active = false;
-    feature_exit_requested = true;
-    return;
-  }
   needsRedraw = true;
 }
 
@@ -1248,19 +1257,23 @@ void exit() {
     inputChr->notify();
   }
 
-  NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
-  if (adv) {
-    adv->stop();
+  if (NimBLEDevice::getInitialized()) {
+    NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+    if (adv) {
+      adv->stop();
 
-    NimBLEAdvertisementData empty;
-    adv->setAdvertisementData(empty);
-    adv->setScanResponseData(empty);
+      NimBLEAdvertisementData empty;
+      adv->setAdvertisementData(empty);
+      adv->setScanResponseData(empty);
+    }
   }
 }
 void setup() {
   ducky_active = false;
   tft.setTextDatum(TL_DATUM);
+#if BOARD_HAS_ESP32S3
   mountSD(); ensureDuckyDir();
+#endif
 
   ui_inited = false; needsRedraw = true; ui_busy = false; dialog = Dialog::None; uiDrawn = false;
 }

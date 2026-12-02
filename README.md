@@ -13,8 +13,8 @@ Flash directly to **`0x0`** on an **ESP32-2432S028 (2.8" CYD)**:
 
 | Target Board | File | Flash / Partitions | Key Highlights | SHA-256 |
 | :--- | :--- | :--- | :--- | :--- |
-| **16MB Upgraded CYD** | [`firmware/Slender-DIV-CYD-16MB-merged.bin`](firmware/Slender-DIV-CYD-16MB-merged.bin) | 16 MB (`default_16MB.csv`: 6.25 MB OTA app0/app1, 3.375 MB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `520EB5A77021E10E24CC30B4A58FB27F4A281151DDAD37F1B1C5E5DA2CE27410` |
-| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`huge_app.csv`: 3 MB app0 / No OTA, 896 KB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `B2162EABB58354B8875CCAAEA14E567D2C0C9BDBCEF8E24A12D4A89BA0FCCE10` |
+| **16MB Upgraded CYD** | [`firmware/Slender-DIV-CYD-16MB-merged.bin`](firmware/Slender-DIV-CYD-16MB-merged.bin) | 16 MB (`default_16MB.csv`: 6.25 MB OTA app0/app1, 3.375 MB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `14F2B238CAC5B00038418FADB709375390E6724A4BE3E956EB34171C9B0E9F22` |
+| **Standard 4MB CYD** | [`firmware/Slender-DIV-CYD-4MB-merged.bin`](firmware/Slender-DIV-CYD-4MB-merged.bin) | 4 MB (`huge_app.csv`: 3 MB app0 / No OTA, 896 KB SPIFFS) | Classic ESP32 runtime + **BLE Rubber Ducky** (`NimBLEHIDDevice`) + bit-banged NVS touch calibration | `6C4D79B021E61408A459E0A3203E3A8520A63770076BE9E764F5D6CC1E5C7946` |
 
 > **Hardware Note:** The 16MB build targets classic ESP32 CYD boards upgraded to 16MB SPI flash while preserving **GPIO 16 (`NRF24 CE`)**, **GPIO 4 (`NRF24 CSN`)**, and **GPIO 17 (`PN532 SS`)** as normal GPIOs (PSRAM stays disabled so GPIO 16/17 remain conflict-free).
 

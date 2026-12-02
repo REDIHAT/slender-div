@@ -66,7 +66,7 @@ bool ensureBleStackReady() {
   return true;
 }
 
-static bool bleRequireStackOrExit() {
+bool bleRequireStackOrExit() {
   if (ensureBleStackReady()) {
     return true;
   }
@@ -904,8 +904,7 @@ void spooferSetup() {
   Printspoofer("[+] System Ready!", TFT_GREEN, true);
 
   esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9);
-  BLEServer *pServer = BLEDevice::createServer();
-  pAdvertising = pServer->getAdvertising();
+  pAdvertising = BLEDevice::getAdvertising();
 
 #if HAS_PCF8574_BUTTONS
   pcf.pinMode(BTN_UP, INPUT_PULLUP);
@@ -1148,8 +1147,7 @@ void sourappleSetup() {
   esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P9);
   esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_SCAN , ESP_PWR_LVL_P9);
 
-  BLEServer *pServer = BLEDevice::createServer();
-  Advertising = pServer->getAdvertising();
+  Advertising = BLEDevice::getAdvertising();
   redrawTouchButtonBar();
 }
 
@@ -1511,8 +1509,7 @@ static void logLine(const char* text, uint16_t color) {
 static void ensureAdvertising() {
   if (!s_advertising) {
     ensureBleStackReady();
-    BLEServer* server = BLEDevice::createServer();
-    s_advertising = server->getAdvertising();
+    s_advertising = BLEDevice::getAdvertising();
     s_advConfigured = false;
   }
 }
@@ -6373,7 +6370,7 @@ static constexpr int kRpMaxSelLines = ESP32DIV_ESB_RP_SEL_LINES;
 static constexpr int kRpMaxLogLines = ESP32DIV_ESB_RP_LOG_LINES;
 #endif
 static constexpr int kRpStatusLines = 3;
-static constexpr int kRpSelVisible = 5;
+static constexpr int kRpSelVisible = (kRpMaxSelLines < 5) ? kRpMaxSelLines : 5;
 static constexpr int kRpLineHeight = 12;
 static constexpr int kRpToolbarBottom = 36;
 static constexpr int kRpToolbarGap = 8;
@@ -6638,7 +6635,7 @@ static void rpRebuildSelect() {
     s_selColor[1] = UI_DIM_TEXT;
     s_selLineCount = 2;
   } else {
-    for (int row = 0; row < kRpSelVisible; row++) {
+    for (int row = 0; row < kRpSelVisible && row < kRpMaxSelLines; row++) {
       const int idx = s_selScroll + row;
       if (idx >= s_capCount) break;
       const RpCapture& c = s_caps[idx];
@@ -6665,7 +6662,7 @@ static void rpRedrawSelect() {
   const int endY = rpSelEndY();
   const int maxW = tft.width() - 16;
   tft.setTextDatum(TL_DATUM);
-  for (int i = 0; i < kRpSelVisible; i++) {
+  for (int i = 0; i < kRpSelVisible && i < kRpMaxSelLines; i++) {
     const int y = kRpSelStartY + i * kRpLineHeight;
     if (y + kRpLineHeight > endY) break;
     if (i < s_selLineCount) {
@@ -7053,12 +7050,12 @@ void runUI() {
   }
 
   static unsigned long lastTouchCheck = 0;
-  if (millis() - lastTouchCheck >= 50) {
+  if (millis() - lastTouchCheck >= 25) {
     int x, y;
     if (feature_active && readTouchXY(x, y)) {
-      if (y > kBarY && y < kBarY + kBarH) {
+      if (y >= kBarY - 4 && y <= kBarY + kBarH + 4) {
         for (int i = 0; i < kIconN; i++) {
-          if (x > iconX[i] && x < iconX[i] + kIconSz) {
+          if (x >= iconX[i] - 4 && x <= iconX[i] + kIconSz + 4) {
             if (icons[i] && animationState == 0) {
               if (i == 4) {
                 feature_exit_requested = true;
@@ -7145,8 +7142,11 @@ void esbReplaySetup() {
   redrawTouchButtonBar();
 
   setupTouchscreen();
+  reclaimSharedSpiBus();
   pinMode(CE, OUTPUT);
   pinMode(CSN, OUTPUT);
+  digitalWrite(CE, LOW);
+  digitalWrite(CSN, HIGH);
   rpInitSpi();
   rpConfigureRx();
   redrawTouchButtonBar();
@@ -7956,12 +7956,12 @@ void runUI() {
   }
 
   static unsigned long lastTouchCheck = 0;
-  if (millis() - lastTouchCheck >= 50) {
+  if (millis() - lastTouchCheck >= 25) {
     int x, y;
     if (feature_active && readTouchXY(x, y)) {
-      if (y > kBarY && y < kBarY + kBarH) {
+      if (y >= kBarY - 4 && y <= kBarY + kBarH + 4) {
         for (int i = 0; i < kIconN; i++) {
-          if (x > iconX[i] && x < iconX[i] + kIconSz) {
+          if (x >= iconX[i] - 4 && x <= iconX[i] + kIconSz + 4) {
             if (icons[i] != NULL && animationState == 0) {
               if (i == 2) {
                 feature_exit_requested = true;
@@ -8815,12 +8815,12 @@ void runUI() {
   }
 
   static unsigned long lastTouchCheck = 0;
-  if (millis() - lastTouchCheck >= 50) {
+  if (millis() - lastTouchCheck >= 25) {
     int x, y;
     if (feature_active && readTouchXY(x, y)) {
-      if (y > kBarY && y < kBarY + kBarH) {
+      if (y >= kBarY - 4 && y <= kBarY + kBarH + 4) {
         for (int i = 0; i < kIconN; i++) {
-          if (x > iconX[i] && x < iconX[i] + kIconSz) {
+          if (x >= iconX[i] - 4 && x <= iconX[i] + kIconSz + 4) {
             if (icons[i] && animationState == 0) {
               if (i == 4) {
                 feature_exit_requested = true;

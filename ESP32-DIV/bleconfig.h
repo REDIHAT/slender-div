@@ -20,6 +20,8 @@
 extern TFT_eSPI tft;
 extern PCF8574 pcf;
 
+bool bleRequireStackOrExit();
+
 namespace BleJammer {
 void blejamSetup();
 void blejamLoop();

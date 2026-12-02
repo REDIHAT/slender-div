@@ -505,6 +505,13 @@ static bool touchButtonInputEnabled = false;
 static bool touchButtonCueDrawn = false;
 static bool s_touchNavLabelsConfigured = false;
 static bool s_touchNavHeld[5] = {false, false, false, false, false};
+static uint32_t s_touchNavReleaseMs[5] = {0, 0, 0, 0, 0};
+static void waitTouchRelease(uint32_t maxWaitMs = 180) {
+  const uint32_t start = millis();
+  while (isTouchDownDismiss(115) && (millis() - start < maxWaitMs)) {
+    delay(6);
+  }
+}
 #if HAS_PCF8574_BUTTONS
 static bool s_pcfButtonLastState[8] = {true, true, true, true, true, true, true, true};
 #endif
@@ -533,6 +540,7 @@ void setTouchButtonInputEnabled(bool enabled) {
       s_touchNavLabelsConfigured = false;
       for (int i = 0; i < 5; ++i) {
         s_touchNavHeld[i] = false;
+        s_touchNavReleaseMs[i] = 0;
       }
     }
   }
@@ -571,6 +579,7 @@ void invalidateTouchButtonCue() {
 void resetTouchNavHeldState() {
   for (int i = 0; i < 5; ++i) {
     s_touchNavHeld[i] = false;
+    s_touchNavReleaseMs[i] = 0;
   }
 }
 
@@ -719,7 +728,7 @@ static bool isTouchNavSlotDown(int idx) {
 
   layoutTouchNavBtns();
 
-  const int stripTop = tft.height() - TOUCH_NAV_BAR_H;
+  const int stripTop = tft.height() - TOUCH_NAV_BAR_H - 4;
   if (y < stripTop) {
     return false;
   }
@@ -761,10 +770,27 @@ bool isTouchNavButtonPressedEdge(int buttonPin) {
     return false;
   }
 
+  const uint32_t now = millis();
   const bool down = isTouchNavSlotDown(navIdx);
-  const bool edge = down && !s_touchNavHeld[navIdx];
-  s_touchNavHeld[navIdx] = down;
-  return edge;
+  if (!down) {
+    if (s_touchNavHeld[navIdx]) {
+      if (s_touchNavReleaseMs[navIdx] == 0) {
+        s_touchNavReleaseMs[navIdx] = now;
+      }
+      if ((now - s_touchNavReleaseMs[navIdx]) >= 35) {
+        s_touchNavHeld[navIdx] = false;
+        s_touchNavReleaseMs[navIdx] = 0;
+      }
+    }
+    return false;
+  }
+
+  s_touchNavReleaseMs[navIdx] = 0;
+  if (!s_touchNavHeld[navIdx]) {
+    s_touchNavHeld[navIdx] = true;
+    return true;
+  }
+  return false;
 }
 
 bool isButtonPressedEdge(int buttonPin) {
@@ -796,13 +822,13 @@ static void showFeatureUnavailable(const char* featureName, const char* requirem
 
 static void runBleDuckyFeature() {
 #if FEATURE_BLE_DUCKY
-  current_submenu_index = 5;
+  current_submenu_index = 7;
   in_sub_menu = true;
   feature_active = true;
   feature_exit_requested = false;
   Ducky::enter();
-  while (current_submenu_index == 5 && !feature_exit_requested) {
-      current_submenu_index = 5;
+  while (current_submenu_index == 7 && !feature_exit_requested) {
+      current_submenu_index = 7;
       in_sub_menu = true;
       Ducky::loop();
   }
@@ -815,7 +841,7 @@ static void runBleDuckyFeature() {
       feature_active = false;
       feature_exit_requested = false;
       displaySubmenu();
-      delay(200);
+      waitTouchRelease(180);
   }
 #else
   showFeatureUnavailable("BLE Rubber Ducky", "This feature requires ESP32-S3.");
@@ -1625,7 +1651,8 @@ void handleWiFiSubmenuButtons() {
                 current_submenu_index = i;
                 last_interaction_time = millis();
                 displaySubmenu();
-                delay(200);
+                delay(35);
+                waitTouchRelease(160);
 
                 if (wifi_submenu_page == 0 && current_submenu_index == 0) {
                     current_submenu_index = 0;
@@ -2356,7 +2383,8 @@ void handleBluetoothSubmenuButtons() {
                 current_submenu_index = i;
                 last_interaction_time = millis();
                 displaySubmenu();
-                delay(200);
+                delay(35);
+                waitTouchRelease(160);
 
                 if (bluetooth_submenu_page == 0 && current_submenu_index == 0) {
                     current_submenu_index = 0;
@@ -2892,7 +2920,8 @@ void handleNRFSubmenuButtons() {
                 current_submenu_index = i;
                 last_interaction_time = millis();
                 displaySubmenu();
-                delay(200);
+                delay(35);
+                waitTouchRelease(160);
 
                 if (current_submenu_index == 6) {
                     in_sub_menu = false;
@@ -3327,7 +3356,8 @@ void handleSubGHzSubmenuButtons() {
                 current_submenu_index = i;
                 last_interaction_time = millis();
                 displaySubmenu();
-                delay(200);
+                delay(35);
+                waitTouchRelease(160);
 
                 if (current_submenu_index == 5) {
                     in_sub_menu = false;
@@ -3619,7 +3649,8 @@ void handleToolsSubmenuButtons() {
                 current_submenu_index = i;
                 last_interaction_time = millis();
                 displaySubmenu();
-                delay(200);
+                delay(35);
+                waitTouchRelease(160);
 
                 if (current_submenu_index == TOOLS_IDX_BACK) {
                     in_sub_menu = false;
@@ -4052,7 +4083,8 @@ void handleOtherSubmenuButtons() {
         current_submenu_index = touched_slot;
         last_interaction_time = millis();
         displaySubmenu();
-        delay(200);
+        delay(35);
+        waitTouchRelease(160);
 
         if (other_layer == OTHER_LAYER_HOME) {
             if (current_submenu_index == other_NUM_SUBMENU_ITEMS - 1) {
@@ -4438,12 +4470,11 @@ void handleButtons() {
         }
 
         static unsigned long lastTouchTime = 0;
-        const unsigned long touchFeedbackDelay = 100;
+        const unsigned long touchFeedbackDelay = 80;
 
         if (!feature_active && (millis() - lastTouchTime >= touchFeedbackDelay)) {
             int x, y;
             if (!readTouchXY(x, y)) { return; }
-            delay(10);
         for (int i = 0; i < NUM_MENU_ITEMS; i++) {
                 int column = i / 4;
                 int row = i % 4;
@@ -4458,43 +4489,38 @@ void handleButtons() {
                 if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
                     current_menu_index = i;
                     last_interaction_time = millis();
+                    lastTouchTime = last_interaction_time;
                     displayMenu();
+                    delay(40);
+                    waitTouchRelease(180);
 
-                    unsigned long startTime = millis();
-                    while (isTouchDownDismiss() && (millis() - startTime < touchFeedbackDelay)) {
-                        delay(10);
-                    }
+                    if (current_menu_index == 3) {
+                        handleSettingsSubmenuButtons();
+                    } else if (current_menu_index == 7) {
+                        handleAboutPage();
+                    } else {
+                        updateActiveSubmenu();
 
-                    if (isTouchDownDismiss()) {
-
-                        if (current_menu_index == 3) {
-                            handleSettingsSubmenuButtons();
-                        } else if (current_menu_index == 7) {
-                            handleAboutPage();
+                        if (active_submenu_items && active_submenu_size > 0) {
+                            current_submenu_index = 0;
+                            if (current_menu_index == 2) {
+                                other_layer = OTHER_LAYER_HOME;
+                                other_menu_grid_initialized = false;
+                                last_other_menu_index = -1;
+                            }
+                            in_sub_menu = true;
+                            submenu_initialized = false;
+                            displaySubmenu();
                         } else {
-                            updateActiveSubmenu();
-
-                            if (active_submenu_items && active_submenu_size > 0) {
-                                current_submenu_index = 0;
-                                if (current_menu_index == 2) {
-                                    other_layer = OTHER_LAYER_HOME;
-                                    other_menu_grid_initialized = false;
-                                    last_other_menu_index = -1;
-                                }
-                                in_sub_menu = true;
-                                submenu_initialized = false;
-                                displaySubmenu();
+                            if (is_main_menu) {
+                                is_main_menu = false;
+                                displayMenu();
                             } else {
-                                if (is_main_menu) {
-                                    is_main_menu = false;
-                                    displayMenu();
-                                } else {
-                                    is_main_menu = true;
-                                }
+                                is_main_menu = true;
                             }
                         }
                     }
-                    delay(200);
+                    lastTouchTime = millis();
                     break;
                 }
             }

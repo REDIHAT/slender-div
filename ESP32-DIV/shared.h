@@ -158,7 +158,7 @@ static inline constexpr uint8_t k0() { return (uint8_t)('h' - '`'); }
 #define ESP32DIV_BLE_SCANNER_BARS  64
 #define ESP32DIV_BLE_SCANNER_CHANS 64
 #define ESP32DIV_ESB_RP_CAPTURES   4
-#define ESP32DIV_ESB_RP_SEL_LINES  4
+#define ESP32DIV_ESB_RP_SEL_LINES  5
 #define ESP32DIV_ESB_RP_LOG_LINES  6
 #define ESP32DIV_MAX_WIFI_NETWORKS 28
 #define ESP32DIV_PCAP_POOL_SIZE    3

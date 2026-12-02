@@ -42,7 +42,7 @@ void setupTouchscreen() {
     Serial.println("[touch] Warning: CYD XPT2046 probe failed");
   }
   cydTouch.setRotation(TOUCH_ROTATION);
-  cydTouch.setThreshold(220);
+  cydTouch.setThreshold(165);
   s_touchInitialized = true;
 
   if (!touchLoadCalibration()) {
@@ -54,9 +54,18 @@ void setupTouchscreen() {
 static bool touchReadRawPoint(uint16_t zThresh, CYD28_TS_Point& out) {
   if (!s_touchInitialized) setupTouchscreen();
   cydTouch.setThreshold(zThresh);
-  if (!cydTouch.touched()) return false;
   out = cydTouch.getPointRaw();
   return out.z >= (int16_t)zThresh;
+}
+
+static bool sampleTouchPointScaled(uint16_t zThresh, int& x, int& y) {
+  if (!s_touchInitialized) setupTouchscreen();
+  cydTouch.setThreshold(zThresh);
+  CYD28_TS_Point p = cydTouch.getPointScaled();
+  if (p.z < (int16_t)zThresh) return false;
+  x = p.x;
+  y = p.y;
+  return true;
 }
 
 bool isTouchDown(uint16_t zThresh) {
@@ -77,25 +86,11 @@ bool readTouchRawXY(int16_t& x, int16_t& y, uint16_t zThresh) {
 }
 
 bool readTouchXY(int& x, int& y) {
-  if (!s_touchInitialized) setupTouchscreen();
-  cydTouch.setThreshold(220);
-  if (!cydTouch.touched()) return false;
-  CYD28_TS_Point p = cydTouch.getPointScaled();
-  if (p.z < 220) return false;
-  x = p.x;
-  y = p.y;
-  return true;
+  return sampleTouchPointScaled(165, x, y);
 }
 
 bool readTouchXYDismiss(int& x, int& y) {
-  if (!s_touchInitialized) setupTouchscreen();
-  cydTouch.setThreshold(120);
-  if (!cydTouch.touched()) return false;
-  CYD28_TS_Point p = cydTouch.getPointScaled();
-  if (p.z < 120) return false;
-  x = p.x;
-  y = p.y;
-  return true;
+  return sampleTouchPointScaled(115, x, y);
 }
 
 bool touchLoadCalibration() {
@@ -213,39 +208,56 @@ void touchRunCalibrationScreen() {
       calDrawArrow(corner, pri, bg);
 
       // Wait until previous touch is fully released.
-      while (isTouchDownDismiss(120)) {
-        delay(10);
+      while (isTouchDownDismiss(115)) {
+        delay(8);
       }
-      // Wait for next press.
-      while (!isTouchDown(200)) {
-        delay(10);
+      // Wait for next press (allow light resistive corner taps).
+      while (!isTouchDown(140)) {
+        delay(8);
       }
+      delay(25);
 
-      uint32_t sx = 0, sy = 0;
+      uint16_t xs[12]{}, ys[12]{};
       uint8_t good = 0;
-      for (uint8_t k = 0; k < 10 && good < 6; ++k) {
+      for (uint8_t k = 0; k < 14 && good < 12; ++k) {
         int16_t rx = 0, ry = 0;
-        if (readTouchRawXY(rx, ry, 150) && rx > 0 && ry > 0) {
-          sx += (uint16_t)rx;
-          sy += (uint16_t)ry;
+        if (readTouchRawXY(rx, ry, 130) && rx > 0 && ry > 0) {
+          xs[good] = (uint16_t)rx;
+          ys[good] = (uint16_t)ry;
           good++;
         }
-        delay(18);
+        delay(8);
       }
       if (good == 0) {
         int16_t rx = 0, ry = 0;
-        readTouchRawXY(rx, ry, 100);
+        readTouchRawXY(rx, ry, 90);
         p[corner].x = (uint16_t)max<int16_t>(rx, 1);
         p[corner].y = (uint16_t)max<int16_t>(ry, 1);
       } else {
-        p[corner].x = (uint16_t)(sx / good);
-        p[corner].y = (uint16_t)(sy / good);
+        auto trimmedMedianMean = [&](uint16_t* arr, uint8_t n) -> uint16_t {
+          for (uint8_t a = 1; a < n; ++a) {
+            uint16_t v = arr[a];
+            int8_t b = (int8_t)a - 1;
+            while (b >= 0 && arr[b] > v) {
+              arr[b + 1] = arr[b];
+              --b;
+            }
+            arr[b + 1] = v;
+          }
+          const uint8_t lo = (n >= 6) ? (n / 4) : 0;
+          const uint8_t hi = (n >= 6) ? (uint8_t)(n - lo) : n;
+          uint32_t sum = 0;
+          for (uint8_t idx = lo; idx < hi; ++idx) sum += arr[idx];
+          return (uint16_t)(sum / (hi - lo));
+        };
+        p[corner].x = trimmedMedianMean(xs, good);
+        p[corner].y = trimmedMedianMean(ys, good);
       }
 
       Serial.printf("[touch-cal] corner=%u raw=(%u, %u)\n", corner, p[corner].x, p[corner].y);
 
-      while (isTouchDownDismiss(120)) {
-        delay(10);
+      while (isTouchDownDismiss(115)) {
+        delay(8);
       }
     }
 
